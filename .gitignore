@@ -1,0 +1,30 @@
+# Dependencies & builds
+node_modules/
+app/dist/
+dist-ssr/
+
+# Python (assistant API)
+api/.venv/
+api/.cache/
+__pycache__/
+*.pyc
+
+# Secrets — never commit real keys
+.env
+.env.*
+!.env.example
+*.local
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.log
+
+# Raw source files (certificates with personal data, original photos, music, videos).
+# Kept on this computer only — the site uses the optimised copies in app/public.
+_sources/
+
+# Local Claude Code settings
+.claude/

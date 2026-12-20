@@ -1,0 +1,300 @@
+import { useEffect, useRef } from 'react'
+import { motion, useScroll, useTransform, useSpring, useMotionValueEvent } from 'framer-motion'
+import { FRAME_COUNT } from '../hooks/useFrames'
+import { heroChapters, profile } from '../data'
+import ParticleText from './ParticleText/ParticleText'
+import GreetingCycle from './GreetingCycle'
+import { useLang, ui } from '../i18n'
+
+const BG = '#08070c'
+
+// Draws an image (or decoded bitmap) onto the canvas with "object-fit: cover" behaviour.
+function drawCover(ctx, img, w, h, zoom = 1) {
+  const iw = img?.naturalWidth ?? img?.width
+  const ih = img?.naturalHeight ?? img?.height
+  if (!iw || !ih) return
+  const ir = iw / ih
+  const cr = w / h
+  let dw, dh
+  if (cr > ir) { dw = w; dh = w / ir } else { dh = h; dw = h * ir }
+  dw *= zoom; dh *= zoom
+  ctx.fillStyle = BG
+  ctx.fillRect(0, 0, w, h)
+  ctx.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh)
+}
+
+function Chapter({ progress, index, total, chapter, revealed }) {
+  // Each chapter owns an equal slice of the scroll; it fades/slides in and out.
+  const slice = 1 / total
+  const start = index * slice
+  const end = start + slice
+  const fadeIn = start + slice * 0.18
+  const fadeOut = end - slice * 0.18
+  const isFirst = index === 0
+  const isLast = index === total - 1
+
+  const opacity = useTransform(
+    progress,
+    [start, fadeIn, fadeOut, end],
+    [isFirst ? 1 : 0, 1, 1, isLast ? 1 : 0],
+  )
+  const y = useTransform(progress, [start, fadeIn, fadeOut, end], [isFirst ? 0 : 60, 0, 0, isLast ? 0 : -60])
+
+  const side = index % 2 === 0 ? 'left' : 'right'
+  const { t } = useLang()
+
+  return (
+    <motion.div className={`chapter chapter--${side}${index !== 0 ? " chapter--wide" : ""}`} style={{ opacity, y }}>
+      <span className="chapter__kicker">{index === 0 ? <GreetingCycle /> : t(chapter.kicker)}</span>
+      <h1 className="chapter__title">
+        {index === 0 ? (
+          revealed ? (
+            <ParticleText
+              className="hero-name"
+              text={t(chapter.title)}
+              particleSize={2.8}
+              density={3}
+              color="#f3ede6"
+              highlightColor="#c9a27a"
+              highlightMode="motion"
+              shape="circle"
+              intro="gather"
+              scatter={180}
+              gatherDuration={1600}
+              stagger={420}
+              clickBurst
+              burstStrength={1}
+              pointerRepel={40}
+              repelRadius={120}
+              idleDrift={0}
+              trigger="hover"
+              fontSize="inherit"
+              fontWeight={400}
+              fontFamily="inherit"
+              align="left"
+              inset={24}
+              glow
+            />
+          ) : <span className="hero-name hero-name--wait" aria-label={t(chapter.title)} />
+        ) : t(chapter.title)}
+      </h1>
+      {index !== 0 && <span className="chapter__sub">{t(chapter.sub)}</span>}
+    </motion.div>
+  )
+}
+
+// Tiny pixel flags (crisp 3-band layout, Senegal's star drawn as pixels).
+function FlagMali({ title }) {
+  return (
+    <svg className="flag" viewBox="0 0 12 8" shapeRendering="crispEdges" role="img" aria-label={title}>
+      <title>{title}</title>
+      <rect width="4" height="8" fill="#14b53a" />
+      <rect x="4" width="4" height="8" fill="#fcd116" />
+      <rect x="8" width="4" height="8" fill="#ce1126" />
+    </svg>
+  )
+}
+function FlagSenegal({ title }) {
+  return (
+    <svg className="flag" viewBox="0 0 12 8" shapeRendering="crispEdges" role="img" aria-label={title}>
+      <title>{title}</title>
+      <rect width="4" height="8" fill="#00853f" />
+      <rect x="4" width="4" height="8" fill="#fdef42" />
+      <rect x="8" width="4" height="8" fill="#e31b23" />
+      <path d="M5.5 3.5h1v-1h1v1h1v1h-1v1h-1v-1h-1z" fill="#00853f" transform="translate(-1 0)" />
+    </svg>
+  )
+}
+
+export default function ScrollHero({ images, ready, revealed = true }) {
+  const { t } = useLang()
+  const sectionRef = useRef(null)
+  const canvasRef = useRef(null)
+  const targetFrame = useRef(0)
+  const currentFrame = useRef(0)
+  const zoomRef = useRef(1)
+
+  const { scrollYProgress } = useScroll({ target: sectionRef, offset: ['start start', 'end end'] })
+  const smooth = useSpring(scrollYProgress, { stiffness: 120, damping: 30, mass: 0.4 })
+
+  const kickRef = useRef(() => {})
+
+  // Frames play over the first 92% of the section, then it holds on the last frame.
+  useMotionValueEvent(scrollYProgress, 'change', (v) => {
+    targetFrame.current = Math.min(1, v / 0.92) * (FRAME_COUNT - 1)
+    zoomRef.current = 1 + Math.max(0, v - 0.85) * 0.6
+    kickRef.current()
+  })
+
+  // Canvas render loop. Performance notes:
+  //  - frames near the playhead are decoded ahead of time off the main thread
+  //    (createImageBitmap), so drawing never waits on a WebP decode;
+  //  - only a small window of decoded frames is kept in memory;
+  //  - the loop sleeps when the playhead has settled or the hero is off screen.
+  useEffect(() => {
+    const canvas = canvasRef.current
+    const ctx = canvas.getContext('2d', { alpha: false })
+    const AHEAD = 14
+    const KEEP = 22
+    const bitmaps = new Map() // idx -> ImageBitmap
+    const pending = new Set()
+    let raf = 0
+    let lastDrawn = -1
+    let lastZoom = -1
+    let size = { w: 0, h: 0 }
+    let visible = true
+    let disposed = false
+    const generation = 0
+
+    const resize = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5)
+      size = { w: window.innerWidth, h: window.innerHeight }
+      canvas.width = Math.round(size.w * dpr)
+      canvas.height = Math.round(size.h * dpr)
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+      ctx.imageSmoothingQuality = 'medium'
+      lastDrawn = -1
+      kick()
+    }
+
+    // Decoding a Blob with createImageBitmap happens off the main thread.
+    // At most MAX_JOBS decodes run at once, nearest frames first.
+    const MAX_JOBS = 3
+    let center = 0
+    const pump = () => {
+      if (disposed) return
+      for (let k = 0; k <= AHEAD && pending.size < MAX_JOBS; k++) {
+        for (const i of [center + k, center - k]) {
+          if (pending.size >= MAX_JOBS) break
+          if (i < 0 || i >= FRAME_COUNT || bitmaps.get(i)?.gen === generation || pending.has(i) || !images[i]) continue
+          pending.add(i)
+          const gen = generation
+          createImageBitmap(images[i])
+            .then((bmp) => {
+              pending.delete(i)
+              if (disposed || Math.abs(i - center) > KEEP) return bmp.close()
+              bmp.gen = gen
+              bitmaps.get(i)?.close()
+              bitmaps.set(i, bmp)
+              if (Math.abs(i - Math.round(currentFrame.current)) <= AHEAD) kick()
+              pump()
+            })
+            .catch(() => { pending.delete(i); pump() })
+        }
+      }
+    }
+
+    const manage = (c) => {
+      if (c !== center) {
+        center = c
+        for (const [i, bmp] of bitmaps) {
+          if (Math.abs(i - c) > KEEP) { bmp.close(); bitmaps.delete(i) }
+        }
+      }
+      pump()
+    }
+
+    // Nearest frame that is ready to draw, so scrolling never stalls.
+    const pick = (idx) => {
+      if (bitmaps.has(idx)) return [idx, bitmaps.get(idx)]
+      for (let k = 1; k <= KEEP; k++) {
+        if (bitmaps.has(idx - k)) return [idx - k, bitmaps.get(idx - k)]
+        if (bitmaps.has(idx + k)) return [idx + k, bitmaps.get(idx + k)]
+      }
+      return [-1, null]
+    }
+
+    const tick = () => {
+      raf = 0
+      const diff = targetFrame.current - currentFrame.current
+      currentFrame.current += diff * 0.18
+      const idx = Math.round(currentFrame.current)
+      const zoom = zoomRef.current
+      manage(idx)
+      const [shown, src] = pick(idx)
+      if (src && (shown !== lastDrawn || Math.abs(zoom - lastZoom) > 0.0005)) {
+        drawCover(ctx, src, size.w, size.h, zoom)
+        lastDrawn = shown
+        lastZoom = zoom
+      }
+      const settled = Math.abs(diff) < 0.05 && shown === idx && Math.abs(zoom - lastZoom) <= 0.0005
+      if (!settled && visible) raf = requestAnimationFrame(tick)
+    }
+
+    function kick() {
+      if (!raf && visible && !disposed) raf = requestAnimationFrame(tick)
+    }
+    kickRef.current = kick
+
+    const io = new IntersectionObserver(([e]) => {
+      visible = e.isIntersecting
+      if (visible) { lastDrawn = -1; kick() }
+    })
+    io.observe(sectionRef.current)
+
+    resize()
+    window.addEventListener('resize', resize)
+
+    return () => {
+      disposed = true
+      cancelAnimationFrame(raf)
+      io.disconnect()
+      window.removeEventListener('resize', resize)
+      kickRef.current = () => {}
+      for (const bmp of bitmaps.values()) bmp.close()
+      bitmaps.clear()
+    }
+  }, [images, ready])
+
+  const barScale = useTransform(smooth, [0, 1], [0, 1])
+  const hintOpacity = useTransform(scrollYProgress, [0, 0.05], [1, 0])
+  // Mali + Senegal flags slide in quietly once the visitor starts scrolling.
+  const flagsOpacity = useTransform(scrollYProgress, [0.01, 0.07], [0, 0.85])
+  const flagsX = useTransform(scrollYProgress, [0.01, 0.07], [-10, 0])
+  const overlayOpacity = useTransform(scrollYProgress, [0.88, 1], [0, 0.85])
+
+  return (
+    <section ref={sectionRef} className="hero" id="home">
+      <div className="hero__sticky">
+        <canvas ref={canvasRef} className="hero__canvas" />
+        <div className="hero__vignette" />
+        <div className="hero__grain" />
+
+        <div className="hero__chapters">
+          {heroChapters.map((c, i) => (
+            <Chapter key={i} index={i} total={heroChapters.length} chapter={c} progress={smooth} revealed={revealed} />
+          ))}
+        </div>
+
+        <div className="hero__meta hero__meta--left hero__place" aria-label={t(profile.location)}>
+          <svg className="hero__pin" viewBox="0 0 32 40" aria-hidden>
+            <path d="M16 37c-1-4-11-12-11-21A11 11 0 0 1 27 15.5C27 25 17.5 32 16 37Z" />
+            <circle cx="16" cy="15.5" r="4" />
+          </svg>
+          <span className="hero__place-text">
+            <small>{t({ en: 'based in', fr: 'basé à' })}</small>
+            <strong>{t({ en: 'Dakar, Senegal', fr: 'Dakar, Sénégal' })}</strong>
+            <svg className="hero__squiggle" viewBox="0 0 160 12" preserveAspectRatio="none" aria-hidden>
+              <path d="M2 7c18-6 30 4 48-1s28-5 44 0 32 3 64-3" />
+            </svg>
+            <em>14.71° N · 17.46° W</em>
+          </span>
+          <motion.span className="hero__flags" style={{ opacity: flagsOpacity, x: flagsX }}>
+            <FlagMali title={t({ en: 'Mali — where I’m from', fr: 'Mali — mes origines' })} />
+            <FlagSenegal title={t({ en: 'Senegal — where I live', fr: 'Sénégal — là où je vis' })} />
+          </motion.span>
+        </div>
+
+        <motion.div className="hero__hint" style={{ opacity: hintOpacity }}>
+          <div className="hero__hint-line" aria-label={t(ui.hero.scroll)}><i /></div>
+        </motion.div>
+
+        <div className="hero__progress">
+          <motion.div className="hero__progress-bar" style={{ scaleX: barScale }} />
+        </div>
+
+        <motion.div className="hero__fade" style={{ opacity: overlayOpacity }} />
+      </div>
+    </section>
+  )
+}
