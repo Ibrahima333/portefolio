@@ -370,7 +370,11 @@ function Slider() {
               transition={{ duration: 0.55, ease: EASE }}
               drag={n > 1 ? 'x' : false}
               dragConstraints={{ left: 0, right: 0 }}
-              dragElastic={0.35}
+              // Lock to the first axis the finger moves on: a vertical page scroll must never drag
+              // the photo sideways, and a real swipe only stretches it a little.
+              dragDirectionLock
+              dragElastic={0.12}
+              dragMomentum={false}
               onDragStart={() => c.setPaused(true)}
               onDragEnd={(_, info) => {
                 c.setPaused(false)

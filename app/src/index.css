@@ -1238,3 +1238,26 @@ h1, h2, h3, .chapter__title { text-transform: uppercase; letter-spacing: .01em; 
   .book-nav__count strong { font-size: 24px; }
   .book-nav__count span:last-child { margin-top: 0; font-size: 12px; }
 }
+
+/* Activities photo: vertical gestures belong to the page */
+.act-card__photo img { touch-action: pan-y; }
+
+/* Certificates on phones: a plain vertical list. The sideways carousel drifted whenever a vertical swipe
+   was slightly diagonal, so the cards seemed to move while the page scrolled. */
+@media (max-width: 960px) {
+  .certs__list { grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: minmax(0, 1fr); overflow: visible; scroll-snap-type: none; padding-bottom: 0; }
+  .cert { scroll-snap-align: none; }
+}
+/* hover lifts only where there is a real hover (on touch it stays "stuck" after a tap) */
+@media (hover: none) {
+  .cert:hover { transform: none; border-color: var(--line); }
+  .cert:hover .cert__thumb img { transform: none; }
+}
+
+/* Hero on touch screens.
+   - The particle name reacted to touch: a swipe that started on it (bottom of the screen, where the thumb
+     rests) scattered the particles and replayed the intro for two seconds. On a touch screen the name is
+     now just text over the picture; hover/click effects stay on desktop.
+   - The hero was 500vh long; on a phone that made the opening animation feel slow, so it is shorter. */
+@media (hover: none) and (pointer: coarse) { .chapter__title .hero-name { pointer-events: none; } }
+@media (max-width: 700px) { .hero { height: 360vh; } }
