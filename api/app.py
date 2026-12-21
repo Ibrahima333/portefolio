@@ -6,6 +6,9 @@ Answers questions about Sory's background, skills and projects:
   3. each question is embedded, the closest passages are retrieved (cosine similarity),
   4. Claude answers from those passages only, streamed back to the site (SSE).
 
+Light mode: with EMBEDDINGS=off the multilingual model is not loaded (it needs ~600 MB of RAM);
+passages are then ranked with a TF-IDF cosine instead, which fits a 512 MB host.
+
 Run:  .venv/bin/uvicorn app:app --port 8000
 """
 
@@ -16,6 +19,7 @@ import json
 import os
 import re
 import time
+import unicodedata
 from collections import defaultdict, deque
 from pathlib import Path
 
@@ -24,7 +28,6 @@ import numpy as np
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
-from fastembed import TextEmbedding
 from pydantic import BaseModel, Field
 
 ROOT = Path(__file__).parent
@@ -34,12 +37,50 @@ EMBED_MODEL = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"  # F
 CLAUDE_MODEL = "claude-opus-5-5"
 TOP_K = 5
 PIECE_CHARS = 320
+# "on" (default): neural embeddings. "off": TF-IDF only, for small hosts (e.g. Render free, 512 MB).
+USE_EMBEDDINGS = os.environ.get("EMBEDDINGS", "on").strip().lower() not in ("off", "0", "false", "no")
 
 # ---------------------------------------------------------------- knowledge
 
 STOPWORDS = set("""the and for with what which who does did has have his him about tell show shows
 les des une pour avec quel quelle quels quelles est sont qui que quoi dans sur son ses sa tes ton
 parle moi fait faire utilise utilisé what's how why where when are was were can could""".split())
+
+def fold(text: str) -> str:
+    """Lowercase and strip accents, so "développement" and "developpement" match."""
+    return "".join(c for c in unicodedata.normalize("NFKD", text.lower()) if not unicodedata.combining(c))
+
+
+_STOP_FOLDED = {fold(w) for w in STOPWORDS} | set("""le la un de du au aux et ou en ce cet cette ces il elle ils on ne pas plus par
+of to in on is it an as at be by or from this that these those you your yours me my their them
+est ete etre sont avez avoir a y se si mais donc car quand comment pourquoi combien peut peux""".split())
+
+
+# Light mode only: a few everyday words that the portfolio texts phrase differently
+# ("age" -> "year of birth"; "study" -> "bachelor", "institute").
+_SYNONYMS = {
+    "age": "birth born naissance annee", "old": "birth born", "ans": "birth naissance", "born": "birth naissance",
+    "study": "bachelor licence institute university", "studied": "bachelor licence institute",
+    "studies": "bachelor licence institute", "school": "bachelor institute university",
+    "university": "bachelor institute", "universite": "bachelor licence institute", "ecole": "bachelor institute",
+    "etudie": "bachelor licence institute", "etudes": "bachelor licence institute", "diplome": "bachelor licence",
+    "degree": "bachelor licence", "student": "bachelor licence institute", "etudiant": "bachelor licence institute",
+    "hobbies": "football travelling", "loisirs": "football voyage", "country": "nationality nationalite", "pays": "nationalite nationality",
+}
+
+
+def lexical_terms(text: str) -> list[str]:
+    """Words plus a 5-letter stem of each, so "projets" ~ "projet" and "certificats" ~ "certificat"."""
+    out = []
+    for w in re.findall(r"[a-z0-9+#.]{2,}", fold(text)):
+        w = w.strip(".")
+        if len(w) < 2 or w in _STOP_FOLDED:
+            continue
+        out.append(w)
+        if len(w) > 5:
+            out.append("~" + w[:5])
+    return out
+
 
 def split_passages(chunk: dict, lang: str) -> list[str]:
     """Short passages (the embedding model reads ~128 tokens), each prefixed by the chunk's title line."""
@@ -76,15 +117,51 @@ class KnowledgeBase:
                     self.owner.append(ci)
         self.owner_arr = np.array(self.owner)
 
-        self.model = TextEmbedding(EMBED_MODEL, cache_dir=str(CACHE_DIR / "models"))
-        key = hashlib.sha256(raw + EMBED_MODEL.encode() + str(PIECE_CHARS).encode()).hexdigest()[:16]
-        cache = CACHE_DIR / f"emb-{key}.npy"
-        if cache.exists():
-            self.matrix = np.load(cache)
+        if USE_EMBEDDINGS:
+            from fastembed import TextEmbedding  # imported here: loading it costs ~600 MB of RAM
+
+            self.model = TextEmbedding(EMBED_MODEL, cache_dir=str(CACHE_DIR / "models"))
+            key = hashlib.sha256(raw + EMBED_MODEL.encode() + str(PIECE_CHARS).encode()).hexdigest()[:16]
+            cache = CACHE_DIR / f"emb-{key}.npy"
+            if cache.exists():
+                self.matrix = np.load(cache)
+            else:
+                self.matrix = self._embed(self.passages)
+                CACHE_DIR.mkdir(exist_ok=True)
+                np.save(cache, self.matrix)
         else:
-            self.matrix = self._embed(self.passages)
-            CACHE_DIR.mkdir(exist_ok=True)
-            np.save(cache, self.matrix)
+            self.model = None
+            self._build_lexical()
+
+    # ---- light mode: TF-IDF cosine over the passages (no model, a few MB)
+    def _build_lexical(self) -> None:
+        docs = [lexical_terms(p) for p in self.passages]
+        df: dict[str, int] = defaultdict(int)
+        for d in docs:
+            for t in set(d):
+                df[t] += 1
+        self.vocab = {t: i for i, t in enumerate(sorted(df))}
+        n = len(docs)
+        self.idf = np.zeros(len(self.vocab), dtype=np.float32)
+        for t, i in self.vocab.items():
+            self.idf[i] = np.log((1 + n) / (1 + df[t])) + 1.0
+        m = np.zeros((n, len(self.vocab)), dtype=np.float32)
+        for r, d in enumerate(docs):
+            for t in d:
+                m[r, self.vocab[t]] += 1.0
+        m = (1.0 + np.log(np.maximum(m, 1.0))) * (m > 0) * self.idf
+        self.matrix = m / np.maximum(np.linalg.norm(m, axis=1, keepdims=True), 1e-9)
+
+    def _lexical_query(self, query: str) -> np.ndarray:
+        q = np.zeros(len(self.vocab), dtype=np.float32)
+        base = lexical_terms(query)
+        extra = [x for t in base for x in _SYNONYMS.get(t, "").split()]
+        for t in base + extra:
+            i = self.vocab.get(t)
+            if i is not None:
+                q[i] += 1.0
+        q = (1.0 + np.log(np.maximum(q, 1.0))) * (q > 0) * self.idf
+        return q / max(float(np.linalg.norm(q)), 1e-9)
 
     def _embed(self, texts: list[str]) -> np.ndarray:
         m = np.array(list(self.model.embed(texts)), dtype=np.float32)
@@ -93,7 +170,7 @@ class KnowledgeBase:
     def search(self, query: str, k: int = TOP_K) -> list[tuple[dict, float]]:
         """Hybrid search: best passage similarity per chunk + a small bonus for exact keywords
         (embeddings alone are weak on short tool names like "Kubernetes" or "dbt")."""
-        q = self._embed([query])[0]
+        q = self._embed([query])[0] if self.model is not None else self._lexical_query(query)
         scores = self.matrix @ q
         dense = np.full(len(self.chunks), -1.0)
         np.maximum.at(dense, self.owner_arr, scores)
@@ -419,7 +496,7 @@ def sse(event: str, data) -> str:
 
 @app.get("/api/health")
 def health():
-    return {"ok": True, "passages": len(kb.passages), "model": CLAUDE_MODEL}
+    return {"ok": True, "passages": len(kb.passages), "model": CLAUDE_MODEL, "retrieval": "embeddings" if kb.model is not None else "tf-idf"}
 
 
 @app.post("/api/chat")

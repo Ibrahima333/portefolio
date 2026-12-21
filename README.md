@@ -41,7 +41,7 @@ Without Claude credentials the assistant still answers in offline mode.
 | Root directory | `api` |
 | Build command | `pip install -r requirements.txt` |
 | Start command | `uvicorn app:app --host 0.0.0.0 --port $PORT` |
-| Environment variables | `ANTHROPIC_API_KEY`, `ALLOWED_ORIGINS=https://<your-site-domain>` |
+| Environment variables | `ANTHROPIC_API_KEY`, `ALLOWED_ORIGINS=https://<your-site-domain>`, `EMBEDDINGS=off` (512 MB plans) |
 
 Set the key in the host's secret settings — never commit it (`.env` files are git-ignored; see `.env.example`).
 

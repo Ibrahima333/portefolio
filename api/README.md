@@ -16,8 +16,18 @@ Claude credentials: `ant auth login` on your machine, or set `ANTHROPIC_API_KEY`
 (on a server, always the key, stored in the host's secret settings).
 Without credentials the assistant still works in "offline" mode: short answers built from the knowledge base, and it says so when it does not know.
 
+## Memory: two retrieval modes
+
+| Mode | Setting | RAM | Notes |
+|---|---|---|---|
+| Embeddings (default) | `EMBEDDINGS=on` | ~800 MB | Multilingual MiniLM model (fastembed) + keyword bonus |
+| Light | `EMBEDDINGS=off` | ~115 MB | TF-IDF cosine + the same keyword bonus, no model to load |
+
+Render's free plan has 512 MB: use `EMBEDDINGS=off` there (with embeddings the service is killed, "Out of memory").
+Measured on 24 reference questions: the right passage is in the top 3 for 24/24 (light) vs 23/24 (embeddings).
+
 ## Deploy
 
 - Start command: `uvicorn app:app --host 0.0.0.0 --port $PORT`
-- Env vars: `ANTHROPIC_API_KEY`, `ALLOWED_ORIGINS=https://your-portfolio-domain`
+- Env vars: `ANTHROPIC_API_KEY`, `ALLOWED_ORIGINS=https://your-portfolio-domain`, and `EMBEDDINGS=off` on a 512 MB host
 - Site: build it with `VITE_ASSISTANT_URL=https://your-api-domain npm run build`
