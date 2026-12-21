@@ -1291,3 +1291,14 @@ h1, h2, h3, .chapter__title { text-transform: uppercase; letter-spacing: .01em; 
 @keyframes hint-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 @keyframes hint-out { to { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .swipe-hint__finger, .swipe-hint__chev { animation: none; } }
+
+
+/* ---------- Case study: smoother open (compositor-only animation) ---------- */
+.cs { will-change: opacity; }
+.cs__sheet { will-change: transform; backface-visibility: hidden; }
+.cs__scroll { contain: layout paint; }
+.cs__rise { animation: cs-rise .55s cubic-bezier(.22, 1, .36, 1) both; animation-delay: calc(.3s + var(--d, 0s)); }
+.cs__rise--note { animation-name: cs-note; }
+@keyframes cs-rise { from { opacity: 0; transform: translate3d(0, 18px, 0); } to { opacity: 1; transform: none; } }
+@keyframes cs-note { from { opacity: 0; transform: translate3d(0, 14px, 0) rotate(-4deg) scale(.94); } to { opacity: 1; transform: rotate(-1.5deg); } }
+@media (prefers-reduced-motion: reduce) { .cs__rise { animation: none; } }

@@ -13,15 +13,10 @@ const pad = (n) => String(n).padStart(2, '0')
 
 function Section({ title, children, delay = 0 }) {
   return (
-    <motion.section
-      className="cs__section"
-      initial={{ opacity: 0, y: 24 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.6, delay, ease: [0.22, 1, 0.36, 1] }}
-    >
+    <section className="cs__section cs__rise" style={{ '--d': `${delay}s` }}>
       <h4 className="cs__h hand">{title}</h4>
       {children}
-    </motion.section>
+    </section>
   )
 }
 
@@ -46,14 +41,18 @@ export default function CaseStudy({ index, onClose, onNav }) {
   useEffect(() => {
     const lenis = getLenis()
     lenis?.stop()
-    const prevOverflow = document.documentElement.style.overflow
-    document.documentElement.style.overflow = 'hidden'
+    const root = document.documentElement
+    const prevOverflow = root.style.overflow
+    const prevGutter = root.style.scrollbarGutter
+    root.style.scrollbarGutter = 'stable'
+    root.style.overflow = 'hidden'
     closeRef.current?.focus({ preventScroll: true })
     const onKey = (e) => { if (e.key === 'Escape') onClose() }
     window.addEventListener('keydown', onKey)
     return () => {
       window.removeEventListener('keydown', onKey)
-      document.documentElement.style.overflow = prevOverflow
+      root.style.overflow = prevOverflow
+      root.style.scrollbarGutter = prevGutter
       lenis?.start()
     }
   }, [onClose])
@@ -73,15 +72,14 @@ export default function CaseStudy({ index, onClose, onNav }) {
       aria-label={`${t(ui.cs.caseStudy)} — ${t(p.title)}`}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      exit={{ opacity: 0, transition: { delay: 0.15 } }}
+      exit={{ opacity: 0, transition: { delay: 0.12, duration: 0.25 } }}
       onClick={onClose}
     >
       <motion.article
         className="cs__sheet paper"
-        initial={{ y: '105%', rotate: 2 }}
-        animate={{ y: '0%', rotate: 0 }}
-        exit={{ y: '105%', rotate: -2 }}
-        transition={{ type: 'spring', stiffness: 120, damping: 20, mass: 0.9 }}
+        initial={{ y: '100%' }}
+        animate={{ y: '0%', transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1] } }}
+        exit={{ y: '100%', transition: { duration: 0.34, ease: [0.55, 0, 0.8, 0.4] } }}
         onClick={(e) => e.stopPropagation()}
       >
         <button ref={closeRef} className="cs__close" onClick={onClose} aria-label={t(ui.cs.close)}>
@@ -130,11 +128,11 @@ export default function CaseStudy({ index, onClose, onNav }) {
                 {cs.challenges && <Section title={t(ui.cs.challenges)} delay={0.3}><List items={t(cs.challenges)} mark="!" /></Section>}
                 {cs.next && <Section title={t(ui.cs.nextSteps)} delay={0.35}><List items={t(cs.next)} mark="→" className="cs__list--next" /></Section>}
                 {cs.note && (
-                  <motion.aside className="cs__note" initial={{ opacity: 0, rotate: -4, scale: 0.9 }} animate={{ opacity: 1, rotate: -1.5, scale: 1 }} transition={{ delay: 0.45, type: 'spring', stiffness: 200, damping: 14 }}>
+                  <aside className="cs__note cs__rise cs__rise--note" style={{ '--d': '0.55s' }}>
                     <span className="tape tape--top" aria-hidden />
                     <strong className="hand">{t(ui.cs.note)}</strong>
                     <p>{t(cs.note)}</p>
-                  </motion.aside>
+                  </aside>
                 )}
               </div>
             </div>

@@ -20,6 +20,45 @@ const pad = (n) => String(n).padStart(2, '0')
 const SPREADS = projects.length + 2 // intro + one per project + the end
 const FLIP_MS = 0.95
 
+/* Keeps a page's content inside the sheet: if it runs long (French copy, a small screen), the whole page is
+   shrunk just enough to fit instead of spilling out of the notebook. */
+function useFit() {
+  const ref = useRef(null)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const fit = () => {
+      el.style.transform = ''
+      // On phones the two pages are stacked inside .single, which is what gets fitted, not each page.
+      if (el.parentElement?.classList.contains('single')) return
+      const single = el.classList.contains('single')
+      const base = single ? el.offsetTop : 0
+      let bottom = 0
+      const measure = (parent, top) => {
+        for (const c of parent.children) {
+          if (getComputedStyle(c).position === 'absolute') continue
+          bottom = Math.max(bottom, top + c.offsetTop + c.offsetHeight)
+        }
+      }
+      // .single: measure the content of each stacked page (the pages themselves get stretched by the grid).
+      if (single) for (const pgEl of el.children) measure(pgEl, pgEl.offsetTop - base)
+      else measure(el, 0)
+      const padB = single ? 40 : parseFloat(getComputedStyle(el).paddingBottom) || 0
+      const room = el.clientHeight - padB * 0.45
+      if (bottom > room && bottom > 0) {
+        el.style.transformOrigin = 'top left'
+        el.style.transform = `scale(${Math.max(0.7, room / bottom).toFixed(4)})`
+      }
+    }
+    fit()
+    const ro = new ResizeObserver(fit)
+    ro.observe(el)
+    document.fonts?.ready.then(fit)
+    return () => ro.disconnect()
+  })
+  return ref
+}
+
 /* ---------- small hand-drawn bits ---------- */
 function PenCircle({ className, delay = 0.35 }) {
   return (
@@ -57,9 +96,10 @@ function PaperClip({ className }) {
 
 /* ---------- page contents ---------- */
 function IntroLeft() {
+  const fit = useFit()
   const { t } = useLang()
   return (
-    <div className="pg pg--intro-left">
+    <div ref={fit} className="pg pg--intro-left">
       <span className="pg__scribble" aria-hidden>{t(ui.book.scribble)}</span>
       <div className="polaroid">
         <PaperClip />
@@ -83,10 +123,11 @@ function IntroLeft() {
 }
 
 function IntroRight() {
+  const fit = useFit()
   const { t } = useLang()
   const { goTo } = useContext(BookCtx)
   return (
-    <div className="pg pg--intro-right">
+    <div ref={fit} className="pg pg--intro-right">
       <span className="pg__scribble pg__scribble--r" aria-hidden>━━━━━━━━━━</span>
       <h3 className="book-title">
         <em>{t(ui.book.titleEm)}</em>{t(ui.book.titleRest)}
@@ -131,9 +172,10 @@ function Flow({ steps, i }) {
 }
 
 function ProjectLeft({ p, i }) {
+  const fit = useFit()
   const { t } = useLang()
   return (
-    <div className="pg pg--proj-left">
+    <div ref={fit} className="pg pg--proj-left">
       <span className="pg__num hand hand--red">N° {pad(i + 1)}</span>
       <PenArrow className="pg__arrow" />
       {p.image ? (
@@ -151,11 +193,12 @@ function ProjectLeft({ p, i }) {
 }
 
 function ProjectRight({ p, i }) {
+  const fit = useFit()
   const { t } = useLang()
   const { openCase } = useContext(BookCtx)
   const external = p.link && !p.link.startsWith('#')
   return (
-    <div className="pg pg--proj-right">
+    <div ref={fit} className="pg pg--proj-right">
       {p.featured && (
         <motion.span
           className="featured-badge featured-badge--book"
@@ -213,9 +256,10 @@ function ProjectRight({ p, i }) {
 
 /* ---------- the last spread ---------- */
 function OutroLeft() {
+  const fit = useFit()
   const { t } = useLang()
   return (
-    <div className="pg pg--outro-left">
+    <div ref={fit} className="pg pg--outro-left">
       <span className="pg__scribble" aria-hidden>{t(ui.book.endScribble)}</span>
       <figure className="outro-photo">
         <Tape className="tape--top" />
@@ -227,10 +271,11 @@ function OutroLeft() {
 }
 
 function OutroRight() {
+  const fit = useFit()
   const { t } = useLang()
   const { goTo } = useContext(BookCtx)
   return (
-    <div className="pg pg--outro-right">
+    <div ref={fit} className="pg pg--outro-right">
       <h3 className="book-title book-title--end">
         <em>{t(ui.book.endTitleEm)}</em>{t(ui.book.endTitleRest)}
       </h3>
@@ -292,8 +337,9 @@ function Right({ s }) {
   return <ProjectRight p={projects[s - 1]} i={s - 1} />
 }
 function Single({ s }) {
+  const fit = useFit()
   return (
-    <div className="single">
+    <div ref={fit} className="single">
       <Left s={s} />
       <Right s={s} />
     </div>
