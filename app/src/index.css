@@ -1260,7 +1260,7 @@ h1, h2, h3, .chapter__title { text-transform: uppercase; letter-spacing: .01em; 
      now just text over the picture; hover/click effects stay on desktop.
    - The hero was 500vh long; on a phone that made the opening animation feel slow, so it is shorter. */
 @media (hover: none) and (pointer: coarse) { .chapter__title .hero-name { pointer-events: none; } }
-@media (max-width: 700px) { .hero { height: 360vh; } }
+@media (max-width: 700px) { .hero { height: 290vh; } }
 
 /* Hero on phones: the box is as tall as the LARGEST viewport (address bar hidden) and never changes size.
    dvh/svh followed the address bar, so on the first swipe the box shrank or grew a frame late and the
