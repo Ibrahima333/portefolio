@@ -1,6 +1,6 @@
 # Portfolio — Sory Ibrahima Keita
 
-Personal portfolio (FR / EN) of a Data & AI engineer, with an AI assistant that answers questions about the profile.
+Personal portfolio (FR / EN) of a Big Data student training to become a Data & AI engineer, with an AI assistant that answers questions about the profile.
 
 ```
 app/   → the website (React + Vite, static build)

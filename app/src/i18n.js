@@ -33,7 +33,7 @@ export const ui = {
     scribble: { en: '—— notes / data · big data · AI ——', fr: '—— notes / data · big data · IA ——' },
     hi: { en: 'Hi! I’m', fr: 'Salut ! Moi c’est' },
     student: { en: 'Big Data student at DIT,', fr: 'Étudiant en Big Data au DIT,' },
-    circled: { en: 'data & AI engineer.', fr: 'ingénieur data & IA.' },
+    circled: { en: 'future data & AI engineer.', fr: 'futur ingénieur data & IA.' },
     welcome1: { en: 'Welcome to my', fr: 'Bienvenue dans' },
     welcome2: { en: 'projects', fr: 'mes projets' },
     titleEm: { en: 'Work', fr: 'Pro' },

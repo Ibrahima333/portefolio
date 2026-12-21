@@ -5,7 +5,7 @@
 export const profile = {
   firstName: 'Sory',
   lastName: 'Ibrahima Keita',
-  role: { en: 'Data & AI Engineer', fr: 'Ingénieur Data & IA' },
+  role: { en: 'Aspiring Data & AI Engineer', fr: 'Futur ingénieur Data & IA' },
   location: { en: 'Based in Dakar, Senegal', fr: 'Basé à Dakar, Sénégal' },
   email: 'keitasoryibrahima123@gmail.com',
   // one CV per language: the site serves the one that matches the chosen language
@@ -35,7 +35,7 @@ export const heroChapters = [
   {
     kicker: { en: 'Hello, I’m', fr: 'Bonjour, je suis' },
     title: 'Sory Ibrahima Keita',
-    sub: { en: 'Data Engineer · AI Engineer', fr: 'Ingénieur Data · Ingénieur IA' },
+    sub: { en: 'Aspiring Data Engineer · AI Engineer', fr: 'Futur ingénieur Data · ingénieur IA' },
   },
   {
     kicker: { en: 'I build', fr: 'Je construis' },

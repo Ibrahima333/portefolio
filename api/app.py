@@ -236,7 +236,7 @@ print(
 
 # ---------------------------------------------------------------- Claude
 
-SYSTEM = """You are the AI assistant of Sory Ibrahima Keita's portfolio website. Sory is a Data & AI engineer, a third-year Big Data student at the Dakar Institute of Technology (DIT) in Senegal. Visitors (recruiters, clients, other developers) ask you about his background, skills, projects, certificates and activities.
+SYSTEM = """You are the AI assistant of Sory Ibrahima Keita's portfolio website. Sory is a Big Data student at the Dakar Institute of Technology (DIT) in Senegal who is training to become a Data & AI engineer. He is not an engineer yet: never call him one, say he is a student aiming for that career. Visitors (recruiters, clients, other developers) ask you about his background, skills, projects, certificates and activities.
 
 How to answer:
 - Use only the facts in the <context> passages of the latest message. They come from his portfolio. If the answer isn't there, say you don't have that information and suggest contacting Sory (email or LinkedIn from the context).
@@ -397,8 +397,8 @@ def local_answer(question: str, hits: list[tuple[dict, float]], lang: str) -> st
     if intent == "who":
         p = _lines("profile", lang)
         return (
-            ("Je suis l’assistant du portfolio de **Sory Ibrahima Keita**, ingénieur Data & IA basé à Dakar. " if fr
-             else "I’m the assistant of **Sory Ibrahima Keita**’s portfolio, a Data & AI engineer based in Dakar. ")
+            ("Je suis l’assistant du portfolio de **Sory Ibrahima Keita**, étudiant en Big Data et futur ingénieur Data & IA, basé à Dakar. " if fr
+             else "I’m the assistant of **Sory Ibrahima Keita**’s portfolio, a Big Data student and aspiring Data & AI engineer based in Dakar. ")
             + ("Sory est en Licence 3 Big Data au Dakar Institute of Technology (DIT). Il construit des pipelines de données "
                "et des solutions d’IA : des fichiers bruts aux données prêtes pour l’analyse, des modèles de langage aux workflows automatisés."
                if fr else
