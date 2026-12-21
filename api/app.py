@@ -6,8 +6,9 @@ Answers questions about Sory's background, skills and projects:
   3. each question is embedded, the closest passages are retrieved (cosine similarity),
   4. Claude answers from those passages only, streamed back to the site (SSE).
 
-Light mode: with EMBEDDINGS=off the multilingual model is not loaded (it needs ~600 MB of RAM);
-passages are then ranked with a TF-IDF cosine instead, which fits a 512 MB host.
+Light mode: with EMBEDDINGS=off (or "auto" on a host with less than 1.5 GB of RAM) the multilingual
+model is not loaded (it needs ~600 MB of RAM); passages are then ranked with a TF-IDF cosine instead,
+which fits a 512 MB host.
 
 Run:  .venv/bin/uvicorn app:app --port 8000
 """
@@ -37,8 +38,41 @@ EMBED_MODEL = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"  # F
 CLAUDE_MODEL = "claude-opus-5-5"
 TOP_K = 5
 PIECE_CHARS = 320
-# "on" (default): neural embeddings. "off": TF-IDF only, for small hosts (e.g. Render free, 512 MB).
-USE_EMBEDDINGS = os.environ.get("EMBEDDINGS", "on").strip().lower() not in ("off", "0", "false", "no")
+
+
+def available_memory_mb() -> float | None:
+    """RAM this process may use: MEMORY_LIMIT_MB if set, else the smaller of the container (cgroup)
+    limit and the machine's total memory. None when it cannot be read (e.g. a laptop running macOS)."""
+    if os.environ.get("MEMORY_LIMIT_MB", "").strip().replace(".", "", 1).isdigit():
+        return float(os.environ["MEMORY_LIMIT_MB"])
+    found: list[float] = []
+    for path in ("/sys/fs/cgroup/memory.max", "/sys/fs/cgroup/memory/memory.limit_in_bytes"):
+        try:
+            raw = Path(path).read_text().strip()
+        except OSError:
+            continue
+        if raw.isdigit() and int(raw) < 1 << 50:  # "max" or a huge number means unlimited
+            found.append(int(raw) / 1048576)
+    try:
+        for line in Path("/proc/meminfo").read_text().splitlines():
+            if line.startswith("MemTotal:"):
+                found.append(int(line.split()[1]) / 1024)
+    except (OSError, ValueError, IndexError):
+        pass
+    return min(found) if found else None
+
+
+# EMBEDDINGS=on  : neural embeddings (needs ~800 MB of RAM in total).
+# EMBEDDINGS=off : TF-IDF only, for small hosts (e.g. Render free, 512 MB).
+# EMBEDDINGS=auto (default): embeddings only when at least 1.5 GB of RAM is available.
+EMBEDDINGS_SETTING = os.environ.get("EMBEDDINGS", "auto").strip().lower()
+MEMORY_MB = available_memory_mb()
+if EMBEDDINGS_SETTING in ("off", "0", "false", "no"):
+    USE_EMBEDDINGS = False
+elif EMBEDDINGS_SETTING in ("on", "1", "true", "yes"):
+    USE_EMBEDDINGS = True
+else:
+    USE_EMBEDDINGS = MEMORY_MB is None or MEMORY_MB >= 1536
 
 # ---------------------------------------------------------------- knowledge
 
@@ -193,6 +227,12 @@ class KnowledgeBase:
 
 
 kb = KnowledgeBase()
+print(
+    f"[assistant] retrieval={'embeddings' if kb.model is not None else 'tf-idf'} "
+    f"(EMBEDDINGS={EMBEDDINGS_SETTING!r}, memory available={'?' if MEMORY_MB is None else f'{MEMORY_MB:.0f} MB'}, "
+    f"passages={len(kb.passages)})",
+    flush=True,
+)
 
 # ---------------------------------------------------------------- Claude
 

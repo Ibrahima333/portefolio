@@ -20,10 +20,12 @@ Without credentials the assistant still works in "offline" mode: short answers b
 
 | Mode | Setting | RAM | Notes |
 |---|---|---|---|
-| Embeddings (default) | `EMBEDDINGS=on` | ~800 MB | Multilingual MiniLM model (fastembed) + keyword bonus |
+| Embeddings | `EMBEDDINGS=on` | ~800 MB | Multilingual MiniLM model (fastembed) + keyword bonus |
 | Light | `EMBEDDINGS=off` | ~115 MB | TF-IDF cosine + the same keyword bonus, no model to load |
 
-Render's free plan has 512 MB: use `EMBEDDINGS=off` there (with embeddings the service is killed, "Out of memory").
+Default is `EMBEDDINGS=auto`: embeddings only if the host reports at least 1.5 GB of RAM, light mode otherwise.
+On Render's free plan (512 MB), set `EMBEDDINGS=off` explicitly to be sure: with embeddings the service is killed ("Out of memory").
+At startup the API logs one line, e.g. `[assistant] retrieval=tf-idf (EMBEDDINGS='off', memory available=512 MB, ...)`.
 Measured on 24 reference questions: the right passage is in the top 3 for 24/24 (light) vs 23/24 (embeddings).
 
 ## Deploy
