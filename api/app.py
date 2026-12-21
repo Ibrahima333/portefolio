@@ -514,6 +514,10 @@ class ChatIn(BaseModel):
 
 app = FastAPI(title="Sory — AI Portfolio Assistant")
 origins = os.environ.get("ALLOWED_ORIGINS", "http://localhost:5173,http://localhost:4173").split(",")
+# Public addresses of the site are always allowed, whatever ALLOWED_ORIGINS holds on the host.
+for site in ("https://sorykeita.vercel.app", "https://app-ten-beta-33.vercel.app"):
+    if site not in origins:
+        origins.append(site)
 app.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=["POST", "GET"], allow_headers=["*"])
 
 # Small per-IP limit so a public deployment can't burn the API key.

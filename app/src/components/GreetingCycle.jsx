@@ -8,7 +8,7 @@ const GREETINGS = [
   { code: 'fr', text: 'Bonjour, je suis' },
   { code: 'en', text: 'Hello, I’m' },
   { code: 'ko', text: '안녕하세요, 저는' },
-  { code: 'bm', text: 'I ni ce, n tɔgɔ ye' },
+  { code: 'bm', text: 'Aw ni ce, n tɔgɔ ye' },
 ]
 const EVERY_MS = 3200
 
