@@ -72,6 +72,7 @@ const ParticleText = ({
   idleDrift = 0.7,
   trigger = 'mount',
   autoReplay = 0,
+  tapBurst = false,
   fontSize = 'clamp(3rem, 12vw, 8rem)',
   fontWeight = 800,
   fontFamily = 'inherit',
@@ -106,6 +107,7 @@ const ParticleText = ({
       idleDrift,
       trigger,
       autoReplay,
+      tapBurst,
       fontSize,
       fontWeight,
       fontFamily,
@@ -784,6 +786,34 @@ const ParticleText = ({
 
     // Touch screens have no hover, so the name replays its gather on its own every `autoReplay` ms
     // (only while it is on screen and still).
+    // Tap on touch screens. The canvas ignores fingers (a swipe that starts on the name must scroll the
+    // page), so taps are read from the window: a quick press that barely moves and lands on the name
+    // bursts the particles. A swipe, or a scroll the browser takes over, is never a tap.
+    let tap = null;
+    const onTapDown = (e) => {
+      if (!settingsRef.current?.tapBurst || e.pointerType === 'mouse') return;
+      tap = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now() };
+    };
+    const onTapMove = (e) => {
+      if (tap && e.pointerId === tap.id && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 10) tap = null;
+    };
+    const onTapUp = (e) => {
+      const d = tap;
+      tap = null;
+      if (!d || e.pointerId !== d.id || performance.now() - d.t > 450 || reducedMotion || !visible) return;
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      const slack = 22; // the name is thin: be generous around it
+      if (x < -slack || y < -slack || x > rect.width + slack || y > rect.height + slack) return;
+      burst(x, y);
+    };
+    const onTapCancel = () => { tap = null; };
+    window.addEventListener('pointerdown', onTapDown, { passive: true });
+    window.addEventListener('pointermove', onTapMove, { passive: true });
+    window.addEventListener('pointerup', onTapUp, { passive: true });
+    window.addEventListener('pointercancel', onTapCancel, { passive: true });
+
     let lastReplay = performance.now();
     const replayTimer = window.setInterval(() => {
       const s = settingsRef.current;
@@ -796,6 +826,10 @@ const ParticleText = ({
 
     return () => {
       window.clearInterval(replayTimer);
+      window.removeEventListener('pointerdown', onTapDown);
+      window.removeEventListener('pointermove', onTapMove);
+      window.removeEventListener('pointerup', onTapUp);
+      window.removeEventListener('pointercancel', onTapCancel);
       alive = false;
       buildId += 1;
       wakeRef.current = () => {};

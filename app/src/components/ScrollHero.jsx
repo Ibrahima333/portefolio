@@ -7,7 +7,7 @@ import GreetingCycle from './GreetingCycle'
 import { useLang, ui } from '../i18n'
 
 const BG = '#08070c'
-// On touch screens the name ignores fingers (a swipe that starts on it must scroll the page), so it animates by itself.
+// On touch screens the name ignores fingers (a swipe that starts on it must scroll the page); only a quick tap on it makes it burst.
 const TOUCH = typeof window !== 'undefined' && window.matchMedia('(hover: none) and (pointer: coarse)').matches
 
 // Draws an image (or decoded bitmap) onto the canvas with "object-fit: cover" behaviour.
@@ -35,12 +35,11 @@ function Chapter({ progress, index, total, chapter, revealed }) {
   const isFirst = index === 0
   const isLast = index === total - 1
 
-  const opacity = useTransform(
-    progress,
-    [start, fadeIn, fadeOut, end],
-    [isFirst ? 1 : 0, 1, 1, isLast ? 1 : 0],
-  )
-  const y = useTransform(progress, [start, fadeIn, fadeOut, end], [isFirst ? 0 : 60, 0, 0, isLast ? 0 : -60])
+  // The last chapter also leaves the stage (a little before the hero ends) so the exit is a clean fade
+  // into the page background instead of text on a half-dark picture.
+  const marks = isLast ? [start, fadeIn, 0.93, 0.985] : [start, fadeIn, fadeOut, end]
+  const opacity = useTransform(progress, marks, [isFirst ? 1 : 0, 1, 1, 0])
+  const y = useTransform(progress, marks, [isFirst ? 0 : 60, 0, 0, -40])
 
   const side = index % 2 === 0 ? 'left' : 'right'
   const { t } = useLang()
@@ -69,7 +68,7 @@ function Chapter({ progress, index, total, chapter, revealed }) {
               pointerRepel={40}
               repelRadius={120}
               idleDrift={TOUCH ? 0.5 : 0}
-              autoReplay={TOUCH ? 7000 : 0}
+              tapBurst={TOUCH}
               trigger="hover"
               fontSize="inherit"
               fontWeight={400}
@@ -125,8 +124,12 @@ export default function ScrollHero({ images, ready, revealed = true }) {
 
   // Frames play over the first 92% of the section, then it holds on the last frame.
   useMotionValueEvent(scrollYProgress, 'change', (v) => {
-    targetFrame.current = Math.min(1, v / 0.92) * (FRAME_COUNT - 1)
-    zoomRef.current = 1 + Math.max(0, v - 0.85) * 0.6
+    // Phones: the picture stays still for the first ~60px. That is when the browser's address bar slides
+    // away and shifts the whole page; nothing else should be moving at the same time.
+    const lead = IS_PHONE_FRAMES ? 0.05 : 0
+    targetFrame.current = Math.min(1, Math.max(0, v - lead) / (0.92 - lead)) * (FRAME_COUNT - 1)
+    const zt = Math.min(1, Math.max(0, (v - 0.72) / 0.28))
+    zoomRef.current = 1 + 0.1 * zt * zt * (3 - 2 * zt) // eased: no kink where the zoom starts
     kickRef.current()
   })
 
@@ -272,7 +275,12 @@ export default function ScrollHero({ images, ready, revealed = true }) {
   // Mali + Senegal flags slide in quietly once the visitor starts scrolling.
   const flagsOpacity = useTransform(scrollYProgress, [0.01, 0.07], [0, 0.85])
   const flagsX = useTransform(scrollYProgress, [0.01, 0.07], [-10, 0])
-  const overlayOpacity = useTransform(scrollYProgress, [0.88, 1], [0, 0.85])
+  // Picture dissolves completely into the page background (same colour as the next section).
+  const overlayOpacity = useTransform(scrollYProgress, (v) => {
+    const t = Math.min(1, Math.max(0, (v - 0.8) / 0.175))
+    return t * t * (3 - 2 * t) // smoothstep
+  })
+  const barOpacity = useTransform(scrollYProgress, [0.9, 0.97], [1, 0])
 
   return (
     <section ref={sectionRef} className="hero" id="home">
@@ -280,6 +288,7 @@ export default function ScrollHero({ images, ready, revealed = true }) {
         <canvas ref={canvasRef} className="hero__canvas" />
         <div className="hero__vignette" />
         <div className="hero__grain" />
+        <motion.div className="hero__fade" style={{ opacity: overlayOpacity }} />
 
         <div className="hero__chapters">
           {heroChapters.map((c, i) => (
@@ -310,11 +319,9 @@ export default function ScrollHero({ images, ready, revealed = true }) {
           <div className="hero__hint-line" aria-label={t(ui.hero.scroll)}><i /></div>
         </motion.div>
 
-        <div className="hero__progress">
+        <motion.div className="hero__progress" style={{ opacity: barOpacity }}>
           <motion.div className="hero__progress-bar" style={{ scaleX: barScale }} />
-        </div>
-
-        <motion.div className="hero__fade" style={{ opacity: overlayOpacity }} />
+        </motion.div>
       </div>
     </section>
   )
