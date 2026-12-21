@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { motion, useScroll, useTransform, useSpring, useMotionValueEvent } from 'framer-motion'
-import { FRAME_COUNT } from '../hooks/useFrames'
+import { FRAME_COUNT, IS_PHONE_FRAMES } from '../hooks/useFrames'
 import { heroChapters, profile } from '../data'
 import ParticleText from './ParticleText/ParticleText'
 import GreetingCycle from './GreetingCycle'
@@ -79,6 +79,7 @@ function Chapter({ progress, index, total, chapter, revealed }) {
         ) : t(chapter.title)}
       </h1>
       {index !== 0 && <span className="chapter__sub">{t(chapter.sub)}</span>}
+      {index === 0 && <span className={`chapter__role${revealed ? ' is-in' : ''}`}>{t(profile.role)}</span>}
     </motion.div>
   )
 }
@@ -134,8 +135,11 @@ export default function ScrollHero({ images, ready, revealed = true }) {
   useEffect(() => {
     const canvas = canvasRef.current
     const ctx = canvas.getContext('2d', { alpha: false })
-    const AHEAD = 14
-    const KEEP = 22
+    // Phones play 96 frames instead of 192, so each frame covers twice the scroll distance:
+    // a smaller window is enough and it keeps less decoded video in memory.
+    const AHEAD = IS_PHONE_FRAMES ? 10 : 14
+    const KEEP = IS_PHONE_FRAMES ? 16 : 22
+    const coarse = window.matchMedia('(pointer: coarse)').matches
     const bitmaps = new Map() // idx -> ImageBitmap
     const pending = new Set()
     let raf = 0
@@ -148,7 +152,18 @@ export default function ScrollHero({ images, ready, revealed = true }) {
 
     const resize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 1.5)
-      size = { w: window.innerWidth, h: window.innerHeight }
+      const w = window.innerWidth
+      let h = window.innerHeight
+      if (coarse) {
+        // Phones: the address bar slides in and out while scrolling, which changes the viewport
+        // height by ~60px and fires `resize`. Re-allocating the canvas blanks the picture for a
+        // frame, so size it once for the tallest viewport (the CSS, object-fit: cover, trims the
+        // difference) and ignore height changes that fit inside it.
+        if (w === size.w && h <= size.h) return
+        if (w !== size.w) h = Math.min(Math.round(h * 1.12), Math.max(h, window.screen?.height || h))
+        else h = Math.max(h, size.h)
+      }
+      size = { w, h }
       canvas.width = Math.round(size.w * dpr)
       canvas.height = Math.round(size.h * dpr)
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
@@ -159,12 +174,15 @@ export default function ScrollHero({ images, ready, revealed = true }) {
 
     // Decoding a Blob with createImageBitmap happens off the main thread.
     // At most MAX_JOBS decodes run at once, nearest frames first.
-    const MAX_JOBS = 3
+    const MAX_JOBS = Math.max(2, Math.min(4, (navigator.hardwareConcurrency || 4) - 2))
     let center = 0
     const pump = () => {
       if (disposed) return
+      // Decode in the direction of travel first; only a few frames behind the playhead.
+      const dir = targetFrame.current >= currentFrame.current ? 1 : -1
+      const BEHIND = Math.ceil(AHEAD / 3)
       for (let k = 0; k <= AHEAD && pending.size < MAX_JOBS; k++) {
-        for (const i of [center + k, center - k]) {
+        for (const i of k <= BEHIND ? [center + k * dir, center - k * dir] : [center + k * dir]) {
           if (pending.size >= MAX_JOBS) break
           if (i < 0 || i >= FRAME_COUNT || bitmaps.get(i)?.gen === generation || pending.has(i) || !images[i]) continue
           pending.add(i)

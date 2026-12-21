@@ -10,6 +10,10 @@ export function useLenis(enabled = true) {
   useEffect(() => {
     if (!enabled) return
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    // Touch screens keep their native scrolling: it already has momentum and runs off the main
+    // thread. Lenis only smooths wheel input, so on a phone it would just burn a frame callback
+    // and a scroll listener for nothing.
+    if (window.matchMedia('(pointer: coarse)').matches) return
 
     const lenis = new Lenis({
       duration: 1.2,
@@ -49,5 +53,12 @@ export function scrollToId(id) {
       },
     })
   }
-  else el.scrollIntoView({ behavior: 'smooth' })
+  else {
+    // Native smooth scroll (touch screens). Sections in between can still grow while we travel,
+    // so check where we landed and glide the last stretch if the target moved.
+    el.scrollIntoView({ behavior: 'smooth' })
+    const settle = () => { if (Math.abs(el.getBoundingClientRect().top) > 4) el.scrollIntoView({ behavior: 'smooth' }) }
+    setTimeout(settle, 900)
+    setTimeout(settle, 1800)
+  }
 }

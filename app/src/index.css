@@ -15,6 +15,10 @@
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
 html { background: var(--bg); color: var(--fg); -webkit-font-smoothing: antialiased; }
+/* Content that slides in from off-screen (the About photo strips) must not widen the page: on a phone that
+   made the layout viewport wider than the screen, so fixed things (menu, chat) were cut off on the right.
+   `clip` hides the overflow without turning html/body into scroll containers (which would break sticky). */
+html { overflow-x: clip; }
 html.lenis, html.lenis body { height: auto; }
 .lenis.lenis-smooth { scroll-behavior: auto !important; }
 
@@ -23,6 +27,7 @@ body {
   font-size: 16px;
   line-height: 1.6;
   overflow-x: hidden;
+  overflow-x: clip;
 }
 @media (hover: hover) and (pointer: fine) { body, button, a { cursor: none; } }
 
@@ -106,8 +111,9 @@ img { display: block; max-width: 100%; }
 
 /* ---------- Hero (scroll sequence) ---------- */
 .hero { position: relative; height: 500vh; }
-.hero__sticky { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
-.hero__canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* dvh follows the visible viewport exactly (svh left a dark band under the picture once the phone's address bar slid away) */
+.hero__sticky { position: sticky; top: 0; height: 100vh; height: 100dvh; overflow: hidden; }
+.hero__canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: cover; }
 .hero__vignette {
   position: absolute; inset: 0; pointer-events: none;
   background:
@@ -913,10 +919,11 @@ img { display: block; max-width: 100%; }
   .cfoot__band { height: 500px; }
   .cfoot__paper--top { height: 70px; }
   .cfoot__paper--bottom { height: 96px; }
-  .cfoot__word { font-size: 21vw; top: 36%; }
-  .cfoot__person { height: 88%; bottom: -16%; }
-  .cfoot__flower { left: 4%; top: 20%; }
-  .cfoot__star { right: 2%; top: 58%; }
+  /* 13vw: the whole word (about 6.7 × the font size wide) fits inside the screen, above the head */
+  .cfoot__word { font-size: 13vw; top: 25%; }
+  .cfoot__person { height: 80%; bottom: -17%; }
+  .cfoot__flower { left: 5%; top: 62%; }
+  .cfoot__star { right: 4%; top: 56%; }
   .cfoot__row { justify-content: flex-start; }
 }
 
@@ -1174,3 +1181,60 @@ h1, h2, h3, .chapter__title { text-transform: uppercase; letter-spacing: .01em; 
    promotes words only while they animate, and the keyboard never moves on its own. */
 .word { will-change: auto; }
 .keypad, .kbtn { will-change: auto; transform: none; }
+
+/* ---- Assistant on phones: a bottom sheet that follows the keyboard, with a dimmed backdrop ---- */
+.ai-backdrop { display: none; }
+@media (max-width: 560px) {
+  .ai-backdrop { display: block; position: fixed; inset: 0; z-index: 79; background: rgba(8,7,12,.6); touch-action: none; }
+  .ai-panel {
+    left: 0; right: 0; width: 100%; bottom: var(--ai-kb, 0px);
+    height: min(88vh, 700px); height: min(88dvh, 700px, calc(var(--ai-vvh, 100dvh) - 8px));
+    border-radius: 20px 20px 0 0; box-shadow: 0 -12px 40px rgba(0,0,0,.4);
+    transform-origin: bottom center; overscroll-behavior: contain;
+  }
+  /* grabber + roomier header with a real tap target for the close button */
+  .ai-panel__head { position: relative; height: 56px; padding: 6px 12px 0 18px; border-radius: 20px 20px 0 0; }
+  .ai-panel__head::before { content: ''; position: absolute; top: 7px; left: 50%; width: 38px; height: 4px; margin-left: -19px; border-radius: 4px; background: rgba(255,255,255,.5); }
+  .ai-panel__head strong { font-size: 14px; }
+  .ai-panel__close { width: 38px; height: 38px; font-size: 14px; }
+  .ai-panel__list { padding: 12px 14px 8px; -webkit-overflow-scrolling: touch; }
+  /* text a little smaller so the monospace font does not wrap every few words; avatars smaller */
+  .ai-bot { max-width: 100%; }
+  .ai-bot__row { gap: 8px; }
+  .ai-bot__avatar { width: 28px; height: 28px; border-radius: 7px; }
+  .ai-bot__name, .ai-now { margin-left: 36px; font-size: 12px; }
+  .ai-bot__bubble { padding: 10px 13px; font-size: 13.5px; line-height: 1.5; border-radius: 16px; }
+  .ai-me { max-width: 86%; padding: 9px 15px; font-size: 13.5px; border-radius: 18px; }
+  .ai-time { font-size: 12px; margin: 8px 0 6px; }
+  .ai-suggest { margin: 6px 0 4px; gap: 6px; }
+  .ai-suggest button { font-size: 12.5px; padding: 8px 12px; text-align: left; }
+  /* 16px: below that, iOS Safari zooms the whole page when the field is focused */
+  .ai-panel__form { padding: 10px 12px calc(12px + env(safe-area-inset-bottom)); gap: 8px; }
+  .ai-panel__form input { font-size: 16px; padding: 11px 16px; min-width: 0; }
+  .ai-panel__form button { width: 44px; height: 44px; }
+}
+
+/* Job title under the hero name: small, quiet, fades in with the name */
+.chapter__role {
+  font-family: var(--body); font-size: 12px; letter-spacing: .28em; text-transform: uppercase; color: var(--accent-2);
+  margin-top: 2px; opacity: 0; transform: translateY(6px); transition: opacity .8s .5s var(--ease), transform .8s .5s var(--ease);
+}
+.chapter__role.is-in { opacity: .9; transform: none; }
+@media (max-width: 700px) { .chapter__role { font-size: 10.5px; letter-spacing: .22em; } }
+
+/* Project book on phones: a page is twice as tall as it is wide, so the flip buttons ended up
+   a whole screen below the text. They now float at the bottom of the screen while the book is in view. */
+@media (max-width: 860px) {
+  .book-nav {
+    position: sticky; bottom: 14px; z-index: 30; width: max-content; max-width: calc(100% - 24px);
+    margin: 18px auto 0; gap: 10px; padding: 7px 12px; border-radius: 99px;
+    background: rgba(16,15,21,.96); border: 1px solid rgba(243,237,230,.16); box-shadow: 0 10px 30px rgba(0,0,0,.5);
+  }
+  .book-nav .flip-btn { width: 50px; height: 50px; }
+  .book-nav .flip-btn__spin { display: none; }
+  .book-nav .flip-btn__core { width: 46px; height: 46px; font-size: 18px; }
+  .book-nav__count { grid-auto-flow: column; align-items: baseline; gap: 6px; min-width: 74px; justify-content: center; }
+  .book-nav__count .hand { display: none; }
+  .book-nav__count strong { font-size: 24px; }
+  .book-nav__count span:last-child { margin-top: 0; font-size: 12px; }
+}

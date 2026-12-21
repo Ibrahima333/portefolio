@@ -99,7 +99,9 @@ export default function Assistant() {
 
   useEffect(() => {
     if (!open) return
-    const id = setTimeout(() => inputRef.current?.focus(), 350)
+    // On a phone, focusing the field opens the keyboard at once and hides the conversation.
+    const touch = window.matchMedia('(pointer: coarse)').matches
+    const id = touch ? 0 : setTimeout(() => inputRef.current?.focus(), 350)
     const onKey = (e) => e.key === 'Escape' && setOpen(false)
     window.addEventListener('keydown', onKey)
     return () => { clearTimeout(id); window.removeEventListener('keydown', onKey) }
@@ -109,6 +111,31 @@ export default function Assistant() {
     const el = listRef.current
     if (el) el.scrollTop = el.scrollHeight
   }, [msgs, open])
+
+  // Phones: the chat is a bottom sheet. It follows the on-screen keyboard (visualViewport) and
+  // the page behind it is locked, so a swipe inside the chat never scrolls the site.
+  useEffect(() => {
+    if (!open || !window.matchMedia('(max-width: 560px)').matches) return
+    const root = document.documentElement
+    const vv = window.visualViewport
+    const apply = () => {
+      if (!vv) return
+      root.style.setProperty('--ai-kb', `${Math.max(0, window.innerHeight - vv.height - vv.offsetTop)}px`)
+      root.style.setProperty('--ai-vvh', `${vv.height}px`)
+    }
+    apply()
+    vv?.addEventListener('resize', apply)
+    vv?.addEventListener('scroll', apply)
+    const prevOverflow = root.style.overflow
+    root.style.overflow = 'hidden'
+    return () => {
+      vv?.removeEventListener('resize', apply)
+      vv?.removeEventListener('scroll', apply)
+      root.style.removeProperty('--ai-kb')
+      root.style.removeProperty('--ai-vvh')
+      root.style.overflow = prevOverflow
+    }
+  }, [open])
 
   useEffect(() => () => abortRef.current?.abort(), [])
 
@@ -195,7 +222,20 @@ export default function Assistant() {
 
       <AnimatePresence>
         {open && (
+          <motion.div
+            key="backdrop"
+            className="ai-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.25 }}
+            onClick={() => setOpen(false)}
+            aria-hidden
+          />
+        )}
+        {open && (
           <motion.section
+            key="panel"
             className="ai-panel"
             role="dialog"
             aria-label={t(a.title)}
@@ -248,6 +288,9 @@ export default function Assistant() {
                 ref={inputRef}
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
+                onFocus={() => setTimeout(() => { const el = listRef.current; if (el) el.scrollTop = el.scrollHeight }, 320)}
+                enterKeyHint="send"
+                autoComplete="off"
                 placeholder={t(a.placeholder)}
                 maxLength={500}
                 aria-label={t(a.placeholder)}

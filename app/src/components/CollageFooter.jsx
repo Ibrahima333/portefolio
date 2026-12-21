@@ -48,7 +48,9 @@ export default function CollageFooter() {
   const ref = useRef(null)
   const reduce = useReducedMotion()
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'end end'] })
-  const wordX = useTransform(scrollYProgress, [0, 1], reduce ? ['0%', '0%'] : ['-9%', '2%'])
+  // The word slides in as the footer comes into view; on a phone it already fills the width, so it travels much less.
+  const narrow = typeof window !== 'undefined' && window.matchMedia('(max-width: 700px)').matches
+  const wordX = useTransform(scrollYProgress, [0, 1], reduce ? ['0%', '0%'] : narrow ? ['-3%', '0%'] : ['-9%', '2%'])
   const personY = useTransform(scrollYProgress, [0, 1], reduce ? [0, 0] : [140, 0])
   const personScale = useTransform(scrollYProgress, [0, 1], reduce ? [1, 1] : [0.9, 1])
   const spin = useTransform(scrollYProgress, [0, 1], reduce ? [0, 0] : [-90, 90])
