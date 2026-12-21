@@ -1261,3 +1261,17 @@ h1, h2, h3, .chapter__title { text-transform: uppercase; letter-spacing: .01em; 
    - The hero was 500vh long; on a phone that made the opening animation feel slow, so it is shorter. */
 @media (hover: none) and (pointer: coarse) { .chapter__title .hero-name { pointer-events: none; } }
 @media (max-width: 700px) { .hero { height: 360vh; } }
+
+/* Hero on phones: the box is as tall as the LARGEST viewport (address bar hidden) and never changes size.
+   dvh/svh followed the address bar, so on the first swipe the box shrank or grew a frame late and the
+   picture jumped, then snapped back. The text and the progress bar stay anchored to the SMALL viewport
+   (--bar = the address bar's height) so nothing sits under the bar while it is visible. */
+@media (hover: none) and (pointer: coarse) {
+  .hero__sticky { --bar: calc(100vh - 100vh); height: 100vh; }
+  @supports (height: 100lvh) {
+    .hero__sticky { --bar: calc(100lvh - 100svh); height: 100lvh; }
+  }
+  .hero__chapters { inset: 0 0 var(--bar) 0; }
+  .hero__progress { bottom: var(--bar); }
+  .hero__hint, .hero__meta { margin-bottom: var(--bar); }
+}
