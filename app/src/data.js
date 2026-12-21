@@ -191,6 +191,71 @@ export const projects = [
     },
   },
   {
+    title: { en: 'WhatsApp AI Chatbot', fr: 'Chatbot WhatsApp IA' },
+    tag: { en: 'AI Automation · n8n', fr: 'Automatisation IA · n8n' },
+    status: { en: 'Completed', fr: 'Terminé' },
+    tone: 'done',
+    desc: {
+      en: 'An AI assistant on WhatsApp that answers customers and remembers every conversation.',
+      fr: 'Un assistant IA sur WhatsApp qui répond aux clients et se souvient de chaque conversation.',
+    },
+    built: {
+      en: ['WhatsApp API → n8n webhook', 'Memory stored in Supabase', 'Replies by Llama 3.3 70B (Groq)'],
+      fr: ['API WhatsApp → webhook n8n', 'Mémoire dans Supabase', 'Réponses de Llama 3.3 70B (Groq)'],
+    },
+    stack: ['n8n', 'WhatsApp Business API', 'Groq · Llama 3.3 70B', 'Supabase', 'PostgreSQL', 'JavaScript'],
+    flow: ['Customer · WhatsApp', 'Meta API · webhook', 'n8n workflow', 'Supabase · memory', 'Groq LLM · reply'],
+    cs: {
+      problem: {
+        en: 'A language model remembers nothing by default: each call starts from zero. A WhatsApp assistant that talks to customers has to keep the thread of every conversation, receive messages in real time and answer back inside WhatsApp itself.',
+        fr: 'Un modèle de langage ne se souvient de rien par défaut : chaque appel repart de zéro. Un assistant WhatsApp qui parle à des clients doit garder le fil de chaque conversation, recevoir les messages en temps réel et répondre directement dans WhatsApp.',
+      },
+      objective: {
+        en: 'Build a working WhatsApp chatbot from end to end, with AI replies and persistent memory, as a first step towards AI-automation solutions for small businesses (starting in Senegal).',
+        fr: 'Construire de bout en bout un chatbot WhatsApp fonctionnel, avec des réponses par IA et une mémoire persistante, comme première étape vers des solutions d’automatisation par IA pour les PME (à commencer par le Sénégal).',
+      },
+      architecture: {
+        en: 'The WhatsApp Business API (Meta) calls an n8n webhook for every incoming message. The workflow extracts the sender and the text, stores the message in a Supabase table, then fetches that sender’s last messages to rebuild the conversation. A JavaScript node formats them for the model, Groq (Llama 3.3 70B) generates a contextual answer, the answer is stored in turn, and it is sent back to the customer through the Meta API. A separate workflow handles the one-time webhook verification requested by Meta.',
+        fr: 'L’API WhatsApp Business (Meta) appelle un webhook n8n pour chaque message reçu. Le workflow extrait l’expéditeur et le texte, enregistre le message dans une table Supabase, puis récupère les derniers messages de cet expéditeur pour reconstituer la conversation. Un nœud JavaScript les met au format attendu par le modèle, Groq (Llama 3.3 70B) génère une réponse contextualisée, elle est enregistrée à son tour, puis renvoyée au client via l’API Meta. Un workflow à part gère la vérification unique du webhook demandée par Meta.',
+      },
+      built: {
+        en: [
+          'Webhook verification (Meta handshake) and real-time reception of WhatsApp messages.',
+          'Persistent memory: every message, from the customer and from the bot, stored in a Supabase table; the last 10 messages of the conversation are sent to the model at each turn.',
+          'AI replies from Llama 3.3 70B through the Groq API, in an OpenAI-compatible format.',
+          'Reply sent back to the customer through the Meta Graph API, with an acknowledgement returned to Meta.',
+          'Document-based answers: embeddings (Gemini) and a vector search in Supabase, fed by an ingestion workflow.',
+          'Multi-client groundwork: a client onboarding workflow (form, Excel/CSV files or web pages, chunking, vectorisation) and a clients table.',
+        ],
+        fr: [
+          'Vérification du webhook (handshake Meta) et réception en temps réel des messages WhatsApp.',
+          'Mémoire persistante : chaque message, du client comme du bot, est enregistré dans une table Supabase ; les 10 derniers messages de la conversation sont envoyés au modèle à chaque tour.',
+          'Réponses par IA avec Llama 3.3 70B via l’API Groq, au format compatible OpenAI.',
+          'Réponse renvoyée au client via l’API Graph de Meta, avec un accusé de réception renvoyé à Meta.',
+          'Réponses à partir de documents : embeddings (Gemini) et recherche vectorielle dans Supabase, alimentée par un workflow d’ingestion.',
+          'Base multi-clients : un workflow d’onboarding (formulaire, fichiers Excel/CSV ou pages web, découpage, vectorisation) et une table de clients.',
+        ],
+      },
+      resultsTitle: { en: 'What the project demonstrates', fr: 'Ce que le projet démontre' },
+      results: {
+        en: [
+          'Workflow automation with n8n: webhooks, HTTP calls, JavaScript nodes and expressions.',
+          'Giving a stateless LLM a memory with an external database.',
+          'Integrating a real messaging API (Meta WhatsApp Business) and a hosted LLM API.',
+          'Real debugging: webhooks silent because the app was not subscribed to the business account, an app still in development mode, and model output breaking the JSON body (fixed with JSON.stringify).',
+          'A first retrieval-augmented (RAG) setup built from embeddings and vector search.',
+        ],
+        fr: [
+          'Automatisation de workflows avec n8n : webhooks, appels HTTP, nœuds JavaScript et expressions.',
+          'Donner une mémoire à un LLM sans état grâce à une base de données externe.',
+          'Intégration d’une vraie API de messagerie (Meta WhatsApp Business) et d’une API de LLM hébergée.',
+          'Du vrai débogage : webhooks muets car l’application n’était pas abonnée au compte WhatsApp Business, application encore en mode développement, et sortie du modèle qui cassait le corps JSON (corrigé avec JSON.stringify).',
+          'Une première architecture RAG construite à partir d’embeddings et d’une recherche vectorielle.',
+        ],
+      },
+    },
+  },
+  {
     title: 'NYC Taxi Analytics',
     tag: { en: 'Data Engineering · Big Data', fr: 'Data Engineering · Big Data' },
     status: { en: 'Completed', fr: 'Terminé' },
