@@ -7,6 +7,8 @@ import GreetingCycle from './GreetingCycle'
 import { useLang, ui } from '../i18n'
 
 const BG = '#08070c'
+// On touch screens the name ignores fingers (a swipe that starts on it must scroll the page), so it animates by itself.
+const TOUCH = typeof window !== 'undefined' && window.matchMedia('(hover: none) and (pointer: coarse)').matches
 
 // Draws an image (or decoded bitmap) onto the canvas with "object-fit: cover" behaviour.
 function drawCover(ctx, img, w, h, zoom = 1) {
@@ -66,7 +68,8 @@ function Chapter({ progress, index, total, chapter, revealed }) {
               burstStrength={1}
               pointerRepel={40}
               repelRadius={120}
-              idleDrift={0}
+              idleDrift={TOUCH ? 0.5 : 0}
+              autoReplay={TOUCH ? 7000 : 0}
               trigger="hover"
               fontSize="inherit"
               fontWeight={400}

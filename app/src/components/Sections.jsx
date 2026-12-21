@@ -177,7 +177,7 @@ export function Contact() {
           </Reveal>
           <Reveal delay={0.3} className="contact__links">
             <a className="contact__email" href={`mailto:${profile.email}`}>{profile.email}</a>
-            <a className="contact__cv" href={profile.cv} download>{t(ui.contact.cv)} <b>↓</b></a>
+            <a className="contact__cv" href={t(profile.cv)} download>{t(ui.contact.cv)} <b>↓</b></a>
             {profile.socials.filter((x) => x.href).map((x) => (
               <a key={x.label} className="contact__cv contact__social" href={x.href} target="_blank" rel="noreferrer"><SocialIcon name={x.label} size={20} />{x.label} <b>↗</b></a>
             ))}

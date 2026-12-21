@@ -1260,7 +1260,7 @@ h1, h2, h3, .chapter__title { text-transform: uppercase; letter-spacing: .01em; 
      now just text over the picture; hover/click effects stay on desktop.
    - The hero was 500vh long; on a phone that made the opening animation feel slow, so it is shorter. */
 @media (hover: none) and (pointer: coarse) { .chapter__title .hero-name { pointer-events: none; } }
-@media (max-width: 700px) { .hero { height: 290vh; } }
+@media (max-width: 700px) { .hero { height: 250vh; } }
 
 /* Hero on phones: the box is as tall as the LARGEST viewport (address bar hidden) and never changes size.
    dvh/svh followed the address bar, so on the first swipe the box shrank or grew a frame late and the
@@ -1275,3 +1275,19 @@ h1, h2, h3, .chapter__title { text-transform: uppercase; letter-spacing: .01em; 
   .hero__progress { bottom: var(--bar); }
   .hero__hint, .hero__meta { margin-bottom: var(--bar); }
 }
+
+/* Activities (phones): a small "swipe" cue on the photo until the first swipe */
+.act-card__photo { position: relative; }
+.swipe-hint { position: absolute; left: 50%; bottom: 16px; translate: -50% 0; z-index: 3; display: flex; align-items: center; gap: 10px;
+  padding: 9px 16px; border-radius: 999px; background: rgba(8,7,12,.62); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  color: var(--fg); pointer-events: none; animation: hint-in .6s var(--ease) .4s both, hint-out .6s ease 9s forwards; }
+.swipe-hint em { font: normal 600 11px/1 'JetBrains Mono', monospace; letter-spacing: .2em; text-transform: uppercase; }
+.swipe-hint__chev { width: 8px; height: 8px; border-left: 2px solid var(--accent); border-bottom: 2px solid var(--accent); opacity: .35; }
+.swipe-hint__chev--l { rotate: 45deg; animation: chev 1.8s ease-in-out infinite; }
+.swipe-hint__chev--r { rotate: -135deg; animation: chev 1.8s ease-in-out .9s infinite; }
+.swipe-hint__finger { width: 14px; height: 14px; margin: 0 16px; border-radius: 50%; background: var(--fg); box-shadow: 0 0 0 5px rgba(243,237,230,.18); animation: finger 1.8s cubic-bezier(.65,0,.35,1) infinite; }
+@keyframes finger { 0%, 100% { transform: translateX(14px); } 50% { transform: translateX(-14px); } }
+@keyframes chev { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
+@keyframes hint-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes hint-out { to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .swipe-hint__finger, .swipe-hint__chev { animation: none; } }

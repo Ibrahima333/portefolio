@@ -132,10 +132,11 @@ export default function Terminal() {
         ]
       case 'cv': {
         const a = document.createElement('a')
-        a.href = profile.cv
+        const file = L(profile.cv.en, profile.cv.fr)
+        a.href = file
         a.download = ''
         a.click()
-        return [out(`✔ ${L('Downloading', 'Téléchargement de')} ${profile.cv.slice(1)}`, 'ok')]
+        return [out(`✔ ${L('Downloading', 'Téléchargement de')} ${file.slice(1)}`, 'ok')]
       }
       case 'ask': {
         window.dispatchEvent(new Event('assistant:open'))

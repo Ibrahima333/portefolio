@@ -239,7 +239,7 @@ function OutroRight() {
         <button className="cs-open" onClick={() => scrollToId('contact')}>
           <span>{t(ui.book.endContact)}</span> <b>→</b>
         </button>
-        <a className="proj-link hand hand--red" href={profile.cv} download>{t(ui.book.endCv)} ↓</a>
+        <a className="proj-link hand hand--red" href={t(profile.cv)} download>{t(ui.book.endCv)} ↓</a>
       </div>
       <button className="outro-back hand" onClick={() => goTo(0)}>{t(ui.book.endBack)}</button>
       <PenArrow className="outro-arrow" />

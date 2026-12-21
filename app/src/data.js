@@ -8,15 +8,16 @@ export const profile = {
   role: { en: 'Data & AI Engineer', fr: 'Ingénieur Data & IA' },
   location: { en: 'Based in Dakar, Senegal', fr: 'Basé à Dakar, Sénégal' },
   email: 'keitasoryibrahima123@gmail.com',
-  cv: '/cv-sory-ibrahima-keita.pdf',
+  // one CV per language: the site serves the one that matches the chosen language
+  cv: { en: '/cv-sory-ibrahima-keita-en.pdf', fr: '/cv-sory-ibrahima-keita.pdf' },
   intro: {
     en: 'I build data pipelines and AI solutions: from raw files to analysis-ready data, from language models to automated workflows.',
     fr: 'Je construis des pipelines de données et des solutions d’IA : des fichiers bruts aux données prêtes pour l’analyse, des modèles de langage aux workflows automatisés.',
   },
   about: [
     {
-      en: 'I’m a third-year Big Data student at the Dakar Institute of Technology (DIT), working as a data engineer and AI engineer. I work with Python, SQL, databases and Big Data technologies, and I grow these skills through concrete projects.',
-      fr: 'Étudiant en Licence 3 Informatique Big Data au Dakar Institute of Technology (DIT), je travaille comme ingénieur Data et ingénieur IA. Je travaille avec Python, SQL, les bases de données et les technologies Big Data, que je développe à travers des projets concrets.',
+      en: 'I’m a third-year Big Data student at the Dakar Institute of Technology (DIT), training as a data engineer and AI engineer. I use Python, SQL, databases and Big Data technologies, and I grow these skills through concrete projects.',
+      fr: 'Étudiant en Licence 3 Informatique Big Data au Dakar Institute of Technology (DIT), je me forme au métier d’ingénieur Data et d’ingénieur IA. J’utilise Python, SQL, les bases de données et les technologies Big Data, que je développe à travers des projets concrets.',
     },
     {
       en: 'My projects cover data pipelines, distributed processing with Apache Spark, data lakes, databases and application deployment on Kubernetes, as well as data science, visualisation and practical uses of AI.',

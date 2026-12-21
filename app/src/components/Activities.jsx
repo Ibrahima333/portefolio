@@ -214,7 +214,12 @@ function useCarousel(n, sectionRef, autoplay = true) {
   const [state, setState] = useState({ i: 0, dir: 1 })
   const [paused, setPaused] = useState(false)
   const onScreen = useInView(sectionRef, { amount: 0.55 })
-  const close = useInView(sectionRef, { once: true, margin: '600px 0px' })
+  const seenNear = useInView(sectionRef, { once: true, margin: '600px 0px' })
+  // Safety net: some in-app browsers (social-media webviews) never report the intersection, which
+  // would leave the photos unloaded. Load them anyway a few seconds after the page is ready.
+  const [late, setLate] = useState(false)
+  useEffect(() => { const id = setTimeout(() => setLate(true), 6000); return () => clearTimeout(id) }, [])
+  const close = seenNear || late
   const go = useCallback((to) => {
     setState((s) => {
       const i = Math.max(0, Math.min(n - 1, to))
@@ -345,6 +350,11 @@ function Slider() {
   const ref = useRef(null)
   const c = useCarousel(n, ref)
   const a = activities[c.i]
+  // Swipe hint: shown once the photo is on screen, gone for good after the first swipe or tap.
+  const photoRef = useRef(null)
+  const seen = useInView(photoRef, { amount: 0.6 })
+  const [touched, setTouched] = useState(false)
+  if (c.i !== 0 && !touched) setTouched(true)
 
   // Warm the next photo so the swipe never waits.
   useEffect(() => {
@@ -355,7 +365,7 @@ function Slider() {
     <div className="acts__slider container" ref={ref}>
       <Heading />
       <div className="act-card">
-        <div className="act-card__photo">
+        <div className="act-card__photo" ref={photoRef}>
           <AnimatePresence initial={false} custom={c.dir} mode="popLayout">
             <motion.img
               key={c.i}
@@ -375,7 +385,7 @@ function Slider() {
               dragDirectionLock
               dragElastic={0.12}
               dragMomentum={false}
-              onDragStart={() => c.setPaused(true)}
+              onDragStart={() => { c.setPaused(true); setTouched(true) }}
               onDragEnd={(_, info) => {
                 c.setPaused(false)
                 if (info.offset.x < -50 || info.velocity.x < -400) c.step(1)
@@ -383,6 +393,14 @@ function Slider() {
               }}
             />
           </AnimatePresence>
+          {n > 1 && seen && !touched && (
+            <div className="swipe-hint" aria-hidden>
+              <span className="swipe-hint__chev swipe-hint__chev--l" />
+              <span className="swipe-hint__finger" />
+              <span className="swipe-hint__chev swipe-hint__chev--r" />
+              <em>{t({ en: 'Swipe', fr: 'Glissez' })}</em>
+            </div>
+          )}
         </div>
         {n > 1 && <Controls c={c} n={n} />}
         <div className="acts__body acts__body--stack">

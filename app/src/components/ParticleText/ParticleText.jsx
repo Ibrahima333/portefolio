@@ -71,6 +71,7 @@ const ParticleText = ({
   repelRadius = 120,
   idleDrift = 0.7,
   trigger = 'mount',
+  autoReplay = 0,
   fontSize = 'clamp(3rem, 12vw, 8rem)',
   fontWeight = 800,
   fontFamily = 'inherit',
@@ -104,6 +105,7 @@ const ParticleText = ({
       repelRadius,
       idleDrift,
       trigger,
+      autoReplay,
       fontSize,
       fontWeight,
       fontFamily,
@@ -780,7 +782,20 @@ const ParticleText = ({
 
     sampleText();
 
+    // Touch screens have no hover, so the name replays its gather on its own every `autoReplay` ms
+    // (only while it is on screen and still).
+    let lastReplay = performance.now();
+    const replayTimer = window.setInterval(() => {
+      const s = settingsRef.current;
+      const now = performance.now();
+      if (!s || !s.autoReplay || now - lastReplay < s.autoReplay) return;
+      if (!visible || !alive || gathering || bursting || reducedMotion || document.hidden || !particles.length) return;
+      lastReplay = now;
+      startIntro(false);
+    }, 800);
+
     return () => {
+      window.clearInterval(replayTimer);
       alive = false;
       buildId += 1;
       wakeRef.current = () => {};

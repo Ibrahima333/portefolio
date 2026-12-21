@@ -44,7 +44,7 @@ export function LangSwitch({ className = '' }) {
 function CvTag({ className = '' }) {
   const { t } = useLang()
   return (
-    <a className={`cv-tag ${className}`} href={profile.cv} download aria-label={t(ui.nav.cv)} data-cursor="hover">
+    <a className={`cv-tag ${className}`} href={t(profile.cv)} download aria-label={t(ui.nav.cv)} data-cursor="hover">
       <i className="cv-tag__tape" aria-hidden />
       <span>{t({ en: 'my CV', fr: 'mon CV' })}</span>
       <svg viewBox="0 0 20 24" aria-hidden><path d="M10 2c1 6-1 12 0 19M4 15c2 2 4 4 6 6 2-3 4-5 6-7" /></svg>
