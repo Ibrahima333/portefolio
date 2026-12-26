@@ -143,8 +143,10 @@ export default function ScrollHero({ images, ready, revealed = true }) {
     const ctx = canvas.getContext('2d', { alpha: false })
     // Phones play 96 frames instead of 192, so each frame covers twice the scroll distance:
     // a smaller window is enough and it keeps less decoded video in memory.
-    const AHEAD = IS_PHONE_FRAMES ? 10 : 14
-    const KEEP = IS_PHONE_FRAMES ? 16 : 22
+    // Decode further ahead than before: scrolling down lands on frames nobody has decoded yet, which showed
+    // up as the picture "holding" and then catching up. Phone frames are small (640×1080), so it stays light.
+    const AHEAD = IS_PHONE_FRAMES ? 16 : 18
+    const KEEP = IS_PHONE_FRAMES ? 24 : 26
     const coarse = window.matchMedia('(pointer: coarse)').matches
     const bitmaps = new Map() // idx -> ImageBitmap
     const pending = new Set()
@@ -180,7 +182,7 @@ export default function ScrollHero({ images, ready, revealed = true }) {
 
     // Decoding a Blob with createImageBitmap happens off the main thread.
     // At most MAX_JOBS decodes run at once, nearest frames first.
-    const MAX_JOBS = Math.max(2, Math.min(4, (navigator.hardwareConcurrency || 4) - 2))
+    const MAX_JOBS = Math.max(3, Math.min(5, (navigator.hardwareConcurrency || 4) - 2))
     let center = 0
     const pump = () => {
       if (disposed) return
@@ -231,7 +233,10 @@ export default function ScrollHero({ images, ready, revealed = true }) {
     const tick = () => {
       raf = 0
       const diff = targetFrame.current - currentFrame.current
-      currentFrame.current += diff * 0.18
+      // Phones scroll natively with their own momentum, so the picture should follow the finger closely
+      // (a soft 0.18 felt like a delay). The further behind it is, the faster it catches up.
+      const follow = Math.min(0.85, (coarse ? 0.5 : 0.18) + Math.abs(diff) * (coarse ? 0.04 : 0.012))
+      currentFrame.current += diff * follow
       const idx = Math.round(currentFrame.current)
       const zoom = zoomRef.current
       manage(idx)
