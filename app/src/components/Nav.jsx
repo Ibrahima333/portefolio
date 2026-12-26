@@ -55,6 +55,7 @@ function CvTag({ className = '' }) {
 export default function Nav() {
   const { t } = useLang()
   const { scrollY } = useScroll()
+  const [hidden, setHidden] = useState(false)
   const [solid, setSolid] = useState(false)
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(null)
@@ -70,9 +71,15 @@ export default function Nav() {
     return () => io.disconnect()
   }, [])
 
-  // The bar stays in place: hiding it on every downward swipe and bringing it back on the slightest
-  // upward move made it flicker (especially on phones) and felt unpolished.
-  useMotionValueEvent(scrollY, 'change', (y) => setSolid(y > 40))
+  // Tablets and computers: the bar slides away while scrolling down and returns on the way up.
+  // Phones: it always stays (on a small screen the address bar already moves; hiding this one too
+  // made it flicker with every small change of direction).
+  useMotionValueEvent(scrollY, 'change', (y) => {
+    const prev = scrollY.getPrevious() ?? 0
+    const phone = window.matchMedia('(max-width: 700px)').matches
+    setHidden(!phone && y > prev && y > 200 && !open)
+    setSolid(y > 40)
+  })
 
   const go = (id) => {
     setOpen(false)
@@ -81,7 +88,11 @@ export default function Nav() {
 
   return (
     <>
-      <header className={`nav ${solid ? 'nav--solid' : ''}`}>
+      <motion.header
+        className={`nav ${solid ? 'nav--solid' : ''}`}
+        animate={{ y: hidden ? '-110%' : '0%' }}
+        transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+      >
         <button className="nav__logo" onClick={() => go('home')} data-cursor="hover">
           {profile.firstName}<em>.</em>
         </button>
@@ -107,7 +118,7 @@ export default function Nav() {
         >
           <i /><i />
         </button>
-      </header>
+      </motion.header>
 
       <AnimatePresence>
         {open && (

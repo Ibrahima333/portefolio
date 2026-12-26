@@ -605,8 +605,8 @@ img { display: block; max-width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) { .term__caret { animation: none; } }
 
-/* Performance: sections far from the viewport are not rendered. */
-.term-section, .experience, .contact { content-visibility: auto; contain-intrinsic-size: auto 900px; }
+/* Not using content-visibility here: skipped sections are only estimated at 900px, so the page height
+   changed by ~1000px while scrolling and the scroll position jumped after abrupt down/up moves. */
 
 /* ---------- Featured project ---------- */
 .featured-badge { display: inline-flex; align-items: center; gap: 6px; width: max-content; padding: 6px 14px; border-radius: 100px;

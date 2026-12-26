@@ -12,6 +12,8 @@ const BG = '#08070c'
 // so every swipe visibly moves the picture. The picture, zoom and fade all finish together.
 const LEAD = IS_PHONE_FRAMES ? 0.015 : 0 // tiny delay: lets the address bar slide away before the picture moves
 const END = IS_PHONE_FRAMES ? 0.97 : 0.92 // frames play up to here
+// Phones: the portrait crop fills the whole tall screen, so the face felt too close. Start a little wider.
+const BASE_ZOOM = IS_PHONE_FRAMES ? 0.9 : 1
 const ZOOM = IS_PHONE_FRAMES ? [0.7, 0.97] : [0.72, 1]
 const FADE = IS_PHONE_FRAMES ? [0.78, 0.97] : [0.8, 0.975]
 // On touch screens the name ignores fingers (a swipe that starts on it must scroll the page); only a quick tap on it makes it burst.
@@ -29,7 +31,9 @@ function drawCover(ctx, img, w, h, zoom = 1) {
   dw *= zoom; dh *= zoom
   ctx.fillStyle = BG
   ctx.fillRect(0, 0, w, h)
-  ctx.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh)
+  // Zoomed out (phones): sit the picture on the bottom edge so the jacket is never cut by a dark band;
+  // the spare space goes to the top, where the backdrop is already dark and sits behind the nav bar.
+  ctx.drawImage(img, (w - dw) / 2, dh < h ? h - dh : (h - dh) / 2, dw, dh)
 }
 
 function Chapter({ progress, index, total, chapter, revealed }) {
@@ -133,7 +137,7 @@ export default function ScrollHero({ images, ready, revealed = true }) {
   useMotionValueEvent(scrollYProgress, 'change', (v) => {
     targetFrame.current = Math.min(1, Math.max(0, v - LEAD) / (END - LEAD)) * (FRAME_COUNT - 1)
     const zt = Math.min(1, Math.max(0, (v - ZOOM[0]) / (ZOOM[1] - ZOOM[0])))
-    zoomRef.current = 1 + 0.1 * zt * zt * (3 - 2 * zt) // eased: no kink where the zoom starts
+    zoomRef.current = BASE_ZOOM + 0.1 * zt * zt * (3 - 2 * zt) // eased: no kink where the zoom starts
     kickRef.current()
   })
 
@@ -239,8 +243,12 @@ export default function ScrollHero({ images, ready, revealed = true }) {
       const diff = targetFrame.current - currentFrame.current
       // Phones scroll natively with their own momentum, so the picture should follow the finger closely
       // (a soft 0.18 felt like a delay). The further behind it is, the faster it catches up.
-      const follow = Math.min(0.85, (coarse ? 0.5 : 0.18) + Math.abs(diff) * (coarse ? 0.04 : 0.012))
-      currentFrame.current += diff * follow
+      const follow = coarse ? Math.min(0.85, 0.5 + Math.abs(diff) * 0.04) : 0.18
+      // Never travel further in one tick than the decoded window can cover. After an abrupt scroll the
+      // playhead used to leap past the frames that were ready: the picture froze for a few ticks, then
+      // snapped. Capped, it keeps moving through frames that are decoded (or the nearest ones).
+      const maxStep = AHEAD / 2
+      currentFrame.current += Math.max(-maxStep, Math.min(maxStep, diff * follow))
       const idx = Math.round(currentFrame.current)
       const zoom = zoomRef.current
       manage(idx)
@@ -259,10 +267,13 @@ export default function ScrollHero({ images, ready, revealed = true }) {
     }
     kickRef.current = kick
 
+    // The loop sleeps while the hero is off screen, so the playhead goes stale. When the visitor jumps back
+    // (End/Home keys, a fast flick, a nav link) it would visibly rewind through every frame in between:
+    // snap it to where the scroll is, a screen before the hero comes into view so frames can decode.
     const io = new IntersectionObserver(([e]) => {
       visible = e.isIntersecting
-      if (visible) { lastDrawn = -1; kick() }
-    })
+      if (visible) { currentFrame.current = targetFrame.current; lastDrawn = -1; kick() }
+    }, { rootMargin: '80% 0px 80% 0px' })
     io.observe(sectionRef.current)
 
     resize()
