@@ -652,20 +652,9 @@ export const experience = [
   },
 ]
 
-// Certificates shown beside the education timeline. Newest first.
+// Certificates shown beside the education timeline. Ordered by relevance to the data & AI career, most valuable first.
 // image: full size (opens in the viewer), thumb: small card. Hide personal data (birth date…) in the images.
 export const certificates = [
-  {
-    title: { en: 'Certificate of participation', fr: 'Attestation de participation' },
-    issuer: 'Deep Learning IndabaX Sénégal',
-    date: { en: 'December 2026', fr: 'Décembre 2026' },
-    image: '/certificates/indabax-2026.webp',
-    thumb: '/certificates/indabax-2026-sm.webp',
-    text: {
-      en: 'Took part in Deep Learning IndabaX Senegal 2026 (18–19 Dec., Université Rose Dieng, Dakar): Day 1 “AI for All” and Day 2 “Research, Innovation & Community”.',
-      fr: 'Participation au Deep Learning IndabaX Sénégal 2026 (18 et 19 déc., Université Rose Dieng, Dakar) : Jour 1 « AI for All » et Jour 2 « Research, Innovation & Community ».',
-    },
-  },
   {
     title: { en: 'Get Started with Databricks for Data Engineering', fr: 'Get Started with Databricks for Data Engineering' },
     issuer: 'Databricks Academy',
@@ -678,14 +667,25 @@ export const certificates = [
     },
   },
   {
-    title: { en: 'Certificate of completion — Korean, level 4', fr: 'Certificat de fin de formation — coréen, niveau 4' },
-    issuer: { en: 'Yewon Arts University, South Korea', fr: 'Yewon Arts University, Corée du Sud' },
-    date: { en: 'Winter term 2017', fr: 'Trimestre d’hiver 2017' },
-    image: '/certificates/yewon-level4-2018.webp',
-    thumb: '/certificates/yewon-level4-2018-sm.webp',
+    title: { en: 'Claude Code 101 — course completion badge', fr: 'Claude Code 101 — badge de fin de formation' },
+    issuer: 'Claude Academy (Anthropic)',
+    date: { en: 'December 2026', fr: 'Décembre 2026' },
+    image: '/certificates/claude-code-101-2026.webp',
+    thumb: '/certificates/claude-code-101-2026-sm.webp',
     text: {
-      en: 'Certifies completion of the level 4 course of the 2017 winter term. Issued by the university’s international exchange and cooperation office.',
-      fr: 'Atteste la fin du cours de niveau 4 du trimestre d’hiver 2017. Délivré par le service des échanges et de la coopération internationale de l’université.',
+      en: 'Completed the Claude Code 101 course (issued 25 December 2026): working with an AI coding assistant in the terminal.',
+      fr: 'Formation Claude Code 101 terminée (délivré le 25 décembre 2026) : travailler avec un assistant IA de programmation dans le terminal.',
+    },
+  },
+  {
+    title: { en: 'Certificate of participation', fr: 'Attestation de participation' },
+    issuer: 'Deep Learning IndabaX Sénégal',
+    date: { en: 'December 2026', fr: 'Décembre 2026' },
+    image: '/certificates/indabax-2026.webp',
+    thumb: '/certificates/indabax-2026-sm.webp',
+    text: {
+      en: 'Took part in Deep Learning IndabaX Senegal 2026 (18–19 Dec., Université Rose Dieng, Dakar): Day 1 “AI for All” and Day 2 “Research, Innovation & Community”.',
+      fr: 'Participation au Deep Learning IndabaX Sénégal 2026 (18 et 19 déc., Université Rose Dieng, Dakar) : Jour 1 « AI for All » et Jour 2 « Research, Innovation & Community ».',
     },
   },
   {
@@ -697,6 +697,28 @@ export const certificates = [
     text: {
       en: 'Awarded by the International Exchange Education Center for excellent results in the 2017 winter term (Dec. 2017 – Mar. 2018).',
       fr: 'Décerné par le centre d’éducation et d’échanges internationaux pour d’excellents résultats au trimestre d’hiver 2017 (déc. 2017 – mars 2018).',
+    },
+  },
+  {
+    title: { en: 'Certificate of achievement — Ethical Hacking: Know the OS', fr: 'Certificat de réussite — Ethical Hacking : Know the OS' },
+    issuer: 'HackerX',
+    date: { en: 'March 2026', fr: 'Mars 2026' },
+    image: '/certificates/hackerx-ethical-hacking-2026.webp',
+    thumb: '/certificates/hackerx-ethical-hacking-2026-sm.webp',
+    text: {
+      en: 'Completed the “Know the OS” lesson of the Ethical Hacking course, proving mastery of its concepts (granted 09/03/2026).',
+      fr: 'Leçon « Know the OS » du cours Ethical Hacking terminée, avec validation de la maîtrise de ses concepts (délivré le 09/03/2026).',
+    },
+  },
+  {
+    title: { en: 'Certificate of completion — Korean, level 4', fr: 'Certificat de fin de formation — coréen, niveau 4' },
+    issuer: { en: 'Yewon Arts University, South Korea', fr: 'Yewon Arts University, Corée du Sud' },
+    date: { en: 'Winter term 2017', fr: 'Trimestre d’hiver 2017' },
+    image: '/certificates/yewon-level4-2018.webp',
+    thumb: '/certificates/yewon-level4-2018-sm.webp',
+    text: {
+      en: 'Certifies completion of the level 4 course of the 2017 winter term. Issued by the university’s international exchange and cooperation office.',
+      fr: 'Atteste la fin du cours de niveau 4 du trimestre d’hiver 2017. Délivré par le service des échanges et de la coopération internationale de l’université.',
     },
   },
 ]

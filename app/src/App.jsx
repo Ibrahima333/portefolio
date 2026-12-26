@@ -7,7 +7,6 @@ import Nav from './components/Nav'
 import Cursor from './components/Cursor'
 import ScrollHero from './components/ScrollHero'
 import { About, Skills, Experience, Contact } from './components/Sections'
-import Assistant from './components/Assistant'
 import CollageFooter from './components/CollageFooter'
 
 // Below-the-fold sections load in their own files, so the first screen arrives sooner.
@@ -17,10 +16,12 @@ const loadStack = () => import('./components/TechStack')
 const loadBook = () => import('./components/ProjectBook')
 const loadTerminal = () => import('./components/Terminal')
 const loadActivities = () => import('./components/Activities')
+const loadAssistant = () => import('./components/Assistant')
 const TechStack = lazy(loadStack)
 const ProjectBook = lazy(loadBook)
 const Terminal = lazy(loadTerminal)
 const Activities = lazy(loadActivities)
+const Assistant = lazy(loadAssistant)
 const Hold = ({ id }) => <section id={id} style={{ minHeight: '100vh' }} />
 
 export default function App() {
@@ -28,7 +29,7 @@ export default function App() {
   const [showLoader, setShowLoader] = useState(true)
   const [heroIn, setHeroIn] = useState(false)
 
-  useEffect(() => { loadStack(); loadBook(); loadTerminal(); loadActivities() }, [])
+  useEffect(() => { loadStack(); loadBook(); loadTerminal(); loadActivities(); loadAssistant() }, [])
 
   useEffect(() => {
     if (!ready) return
@@ -61,7 +62,7 @@ export default function App() {
         <Contact />
       </main>
       <CollageFooter />
-      <Assistant />
+      <Suspense fallback={null}><Assistant /></Suspense>
     </>
   )
 }

@@ -100,7 +100,7 @@ export default function Certificates() {
             aria-label={`${t(ui.edu.view)} : ${t(c.title)}`}
           >
             <span className="cert__thumb">
-              <img src={c.thumb} alt="" loading="lazy" />
+              <img src={c.thumb} alt="" loading="lazy" decoding="async" />
               <span className="cert__zoom" aria-hidden>
                 <svg viewBox="0 0 24 24" width="16" height="16"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
                 {t(ui.edu.view)}

@@ -6,6 +6,16 @@ import { profile } from '../data'
 // AI Portfolio Assistant — chat bubble that talks to the RAG API in /api (FastAPI + embeddings + Claude).
 const API = (import.meta.env.VITE_ASSISTANT_URL || 'http://localhost:8000').replace(/\/$/, '')
 const EASE = [0.22, 1, 0.36, 1]
+// If the answer has not started after this long, the free host is most likely waking up.
+const WAKE_AFTER_MS = 2500
+
+// Wakes the sleeping API in the background (once per visit) so it is ready when the visitor asks something.
+let warmed = false
+function warmUp() {
+  if (warmed) return
+  warmed = true
+  fetch(`${API}/api/health`, { cache: 'no-store' }).catch(() => { warmed = false })
+}
 
 // Tiny, safe markdown: **bold** and "- " lists. Builds React elements, never HTML strings.
 function Rich({ text }) {
@@ -80,6 +90,7 @@ export default function Assistant() {
   const openChat = useCallback(() => {
     setTeaser(false)
     if (msgsRef.current.length === 0) setOpenedAt(Date.now())
+    warmUp()
     setOpen(true)
   }, [])
 
@@ -88,6 +99,12 @@ export default function Assistant() {
     window.addEventListener('assistant:open', openChat)
     return () => window.removeEventListener('assistant:open', openChat)
   }, [openChat])
+
+  // Start waking the server a few seconds after landing, while the visitor reads the page.
+  useEffect(() => {
+    const id = setTimeout(warmUp, 4000)
+    return () => clearTimeout(id)
+  }, [])
 
   // A small "hello" bubble, once, a while after landing.
   useEffect(() => {
@@ -151,6 +168,10 @@ export default function Assistant() {
     setBusy(true)
     const ctrl = new AbortController()
     abortRef.current = ctrl
+    // Nothing back yet after a few seconds: tell the visitor the server is waking up.
+    const wakeTimer = setTimeout(() => {
+      patchLast((m) => (m.pending && !m.content ? { ...m, waking: true } : m))
+    }, WAKE_AFTER_MS)
     try {
       const res = await fetch(`${API}/api/chat`, {
         method: 'POST',
@@ -174,6 +195,7 @@ export default function Assistant() {
       const text = e.kind === 'rate' ? t(a.errRate) : `${t(a.errOffline)} ${profile.email}`
       patchLast((m) => ({ ...m, pending: false, error: true, content: m.content || text }))
     } finally {
+      clearTimeout(wakeTimer)
       setBusy(false)
     }
   }
@@ -271,7 +293,10 @@ export default function Assistant() {
                     ) : (
                       <BotRow name={profile.firstName} error={m.error}>
                         {m.pending ? (
-                          <span className="ai-typing" aria-label={t(a.thinking)}><i /><i /><i /></span>
+                          <>
+                            <span className="ai-typing" aria-label={t(a.thinking)}><i /><i /><i /></span>
+                            {m.waking && <p className="ai-wake" role="status">{t(a.waking)}</p>}
+                          </>
                         ) : (
                           <Rich text={m.content} />
                         )}

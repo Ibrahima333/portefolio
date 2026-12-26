@@ -834,6 +834,8 @@ img { display: block; max-width: 100%; }
 }
 .ai-suggest button:hover { background: rgba(201,162,122,.12); border-color: var(--accent); }
 .ai-typing { display: inline-flex; gap: 4px; padding: 4px 0; }
+.ai-wake { margin: 6px 0 0 !important; font-size: 12.5px; line-height: 1.45; color: #6b5a47; animation: ai-wake-in .4s ease both; }
+@keyframes ai-wake-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 .ai-typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); animation: ai-dot 1s infinite ease-in-out; }
 .ai-typing i:nth-child(2) { animation-delay: .15s; }
 .ai-typing i:nth-child(3) { animation-delay: .3s; }

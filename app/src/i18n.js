@@ -95,6 +95,10 @@ export const ui = {
     placeholder: { en: 'Ask a question…', fr: 'Posez votre question…' },
     send: { en: 'Send', fr: 'Envoyer' },
     thinking: { en: 'Thinking…', fr: 'Réflexion…' },
+    waking: {
+      en: '⏳ The server is waking up (free hosting). Please be patient, the first answer can take up to a minute.',
+      fr: '⏳ Le serveur est en train de se réveiller (hébergement gratuit). Merci de patienter, la première réponse peut prendre jusqu’à une minute.',
+    },
     justNow: { en: 'Just now', fr: 'À l’instant' },
     sources: { en: 'Sources:', fr: 'Sources :' },
     foot: { en: 'RAG · embeddings · FastAPI · Claude', fr: 'RAG · embeddings · FastAPI · Claude' },

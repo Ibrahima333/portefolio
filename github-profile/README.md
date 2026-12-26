@@ -1,13 +1,13 @@
 <div align="center">
 
 # Sory Ibrahima Keita
-### Ingénieur Data & IA · Data & AI Engineer
+### Data & AI Engineer
 
-Étudiant en Licence 3 Big Data (DIT, Dakar) · je construis des pipelines de données et des solutions d'IA, des fichiers bruts aux données prêtes pour l'analyse.
+Third-year Big Data student (DIT, Dakar) · I build data pipelines and AI solutions, from raw files to analysis-ready data.
 
 [![Portfolio](https://img.shields.io/badge/Portfolio-sorykeita.vercel.app-0d1117?style=for-the-badge&logo=vercel&logoColor=white)](https://sorykeita.vercel.app)
 [![LinkedIn](https://img.shields.io/badge/LinkedIn-Sory%20Keita-0a66c2?style=for-the-badge&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/sory-keita-59a966333/)
-[![Email](https://img.shields.io/badge/Email-Me%20contacter-ea4335?style=for-the-badge&logo=gmail&logoColor=white)](mailto:keitasoryibrahima123@gmail.com)
+[![Email](https://img.shields.io/badge/Email-Contact%20me-ea4335?style=for-the-badge&logo=gmail&logoColor=white)](mailto:keitasoryibrahima123@gmail.com)
 
 </div>
 
@@ -15,11 +15,11 @@
    ____  _  __                    sory@ibrahima333 ──────────────────────────────
   / ___|| |/ /                    ·
   \___ \| ' /                     · Role .................. Data & AI Engineer
-   ___) | . \                     · Studies ............... L3 Informatique Big Data, DIT
-  |____/|_|\_\                    · Location .............. Dakar, Sénégal
+   ___) | . \                     · Studies ............... BSc 3rd year, Big Data (DIT)
+  |____/|_|\_\                    · Location .............. Dakar, Senegal
                                   ·
    Data · Pipelines · IA          · Languages.Programming:  Python, SQL, JavaScript
-                                  · Languages.Real ........ Français, Bambara, English, 한국어
+                                  · Languages.Real ........ French, Bambara, English, Korean
                                   ·
                                   · Big Data .............. Spark, PySpark, Hadoop, Airflow
                                   · Databases ............. PostgreSQL, MySQL, MongoDB
@@ -28,23 +28,23 @@
                                   · Web ................... FastAPI, React, Django, Streamlit
                                   ·
                                   · Certifs ............... Databricks Academy, Microsoft Fabric
-                                  · Events ................ Deep Learning IndabaX Sénégal 2026
-                                  · Hobbies ............... Football, voyages, tech & innovation
+                                  · Events ................ Deep Learning IndabaX Senegal 2026
+                                  · Hobbies ............... Football, travel, tech & innovation
 ```
 
-## 🚀 Projets phares
+## 🚀 Featured projects
 
-| Projet | Ce que c'est | Stack |
+| Project | What it is | Stack |
 |---|---|---|
-| **[HakiData](https://github.com/Ibrahima333/HAKIDAT_ANSD)** | Plateforme de Business Intelligence : questions en langage naturel → requêtes SQL → tableaux et graphiques interactifs. | React · FastAPI · Python · SQL · Docker Compose |
-| **[NYC Taxi Analytics](https://github.com/Ibrahima333/ETL_NYC_TAXI-)** | Projet Data Engineering de bout en bout : ingestion des données TLC, data lake, traitement PySpark, dbt/PostgreSQL, Airflow, Metabase. | PySpark · Airflow · dbt · PostgreSQL · Metabase |
-| **[Portfolio + AI Assistant](https://github.com/Ibrahima333/portefolio)** | Mon portfolio FR/EN avec un assistant IA (RAG) qui répond aux questions sur mon profil. | React · FastAPI · RAG · Claude API |
-| **[Pipelines Kafka & Streamlit](https://github.com/Ibrahima333/projet_kafka)** | Streaming de données avec Kafka et tableau de bord Streamlit. | Python · Kafka · Streamlit |
-| **[Machine Learning](https://github.com/Ibrahima333/clustering_ml)** | Clustering et applications de prédiction ML. | Python · Scikit-learn · Streamlit |
+| **[HakiData](https://github.com/Ibrahima333/HAKIDAT_ANSD)** | Business Intelligence platform: plain-language questions → SQL queries → tables and interactive charts. | React · FastAPI · Python · SQL · Docker Compose |
+| **[NYC Taxi Analytics](https://github.com/Ibrahima333/ETL_NYC_TAXI-)** | End-to-end data engineering project: TLC data ingestion, data lake, PySpark processing, dbt/PostgreSQL modelling, Airflow orchestration, Metabase dashboards. | PySpark · Airflow · dbt · PostgreSQL · Metabase |
+| **[Portfolio + AI Assistant](https://github.com/Ibrahima333/portefolio)** | My FR/EN portfolio with an AI assistant (RAG) that answers questions about my profile. | React · FastAPI · RAG · Claude API |
+| **[Kafka & Streamlit pipelines](https://github.com/Ibrahima333/projet_kafka)** | Data streaming with Kafka and a Streamlit dashboard. | Python · Kafka · Streamlit |
+| **[Machine Learning](https://github.com/Ibrahima333/clustering_ml)** | Clustering and ML prediction apps. | Python · Scikit-learn · Streamlit |
 
-➡️ Études de cas détaillées (architecture, résultats) sur **[sorykeita.vercel.app](https://sorykeita.vercel.app)**.
+➡️ Detailed case studies (architecture, results) on **[sorykeita.vercel.app](https://sorykeita.vercel.app)**.
 
-## 🛠️ Stack
+## 🛠️ Tech stack
 
 <p>
   <img src="https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white" />
@@ -74,14 +74,14 @@
   <img height="170" src="https://github-readme-stats.vercel.app/api/top-langs/?username=Ibrahima333&layout=compact&theme=github_dark&hide_border=true" />
 </p>
 
-## 🎓 Parcours
+## 🎓 Background
 
-- **2024 → aujourd'hui** · Licence 3 Informatique Big Data, Dakar Institute of Technology
+- **2024 → now** · BSc Computer Science, Big Data (3rd year), Dakar Institute of Technology
 - **Certifications** · Databricks Academy (Data Engineering), Microsoft Learn (Fabric)
-- **2016 → 2019** · Études en Corée du Sud (Yewon Arts University)
+- **2016 → 2019** · Studies in South Korea (Yewon Arts University)
 
 <div align="center">
 
-*Ouvert aux stages et opportunités en Data Engineering & IA.*
+*Open to internships and opportunities in Data Engineering & AI.*
 
 </div>
