@@ -126,7 +126,7 @@ export default function ScrollHero({ images, ready, revealed = true }) {
   const canvasRef = useRef(null)
   const targetFrame = useRef(0)
   const currentFrame = useRef(0)
-  const zoomRef = useRef(1)
+  const zoomRef = useRef(BASE_ZOOM)
 
   const { scrollYProgress } = useScroll({ target: sectionRef, offset: ['start start', 'end end'] })
   const smooth = useSpring(scrollYProgress, { stiffness: 120, damping: 30, mass: 0.4 })
