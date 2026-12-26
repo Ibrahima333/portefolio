@@ -209,6 +209,19 @@ export default function Terminal() {
     if (el) el.scrollTop = el.scrollHeight
   }, [lines, typing])
 
+  // The smooth-scroll library (Lenis) ignores the wheel over anything marked data-lenis-prevent. The
+  // terminal body is a big area (most of the screen width), so with the mouse resting on it the page
+  // scrolled roughly, or not at all, as soon as you reached this section. Only mark it while it really
+  // has something to scroll inside (long command output); otherwise the page keeps scrolling smoothly.
+  useEffect(() => {
+    const el = bodyRef.current
+    if (!el) return
+    const sync = () => el.toggleAttribute('data-lenis-prevent', el.scrollHeight > el.clientHeight + 1)
+    sync()
+    window.addEventListener('resize', sync)
+    return () => window.removeEventListener('resize', sync)
+  }, [lines, typing])
+
   const submit = (cmd) => {
     if (!ready) return
     if (cmd.trim()) {
@@ -269,7 +282,7 @@ export default function Terminal() {
             <span className="term__lights term__lights--ghost" aria-hidden />
           </div>
 
-          <div className="term__body" ref={bodyRef} data-lenis-prevent aria-live="polite">
+          <div className="term__body" ref={bodyRef} aria-live="polite">
             {lines.map((l, i) => (
               <div key={i} className={`term__line term__line--${l.kind}`}>
                 {l.kind === 'cmd' ? <><Prompt /><Highlight text={l.text} /></> : l.text}
