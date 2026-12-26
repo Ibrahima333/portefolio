@@ -5,8 +5,7 @@ import {
 
 /**
  * ShatterReveal — the photo arrives as 3D strips flying in from above and below,
- * turning like blinds and snapping together as you scroll. A giant camel asterisk
- * spins up behind it and stickers pop on.
+ * turning like blinds and snapping together as you scroll. Stickers pop on after.
  */
 
 const STRIPS = 12
@@ -42,20 +41,6 @@ function Strip({ i, src, progress }) {
   )
 }
 
-function Asterisk({ style }) {
-  // Eight rounded bars, echoing the shape in the photo.
-  return (
-    // Rotated as an HTML layer so the SVG is drawn once, not every frame.
-    <motion.div className="shatter__asterisk" style={{ ...style, willChange: 'transform' }} aria-hidden>
-      <svg viewBox="-100 -100 200 200">
-        {Array.from({ length: 8 }, (_, k) => (
-          <rect key={k} x="-13" y="-96" width="26" height="96" rx="4" transform={`rotate(${k * 45})`} />
-        ))}
-      </svg>
-    </motion.div>
-  )
-}
-
 export default function ShatterReveal({ src, alt, className = '' }) {
   const ref = useRef(null)
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'end start'] })
@@ -73,10 +58,6 @@ export default function ShatterReveal({ src, alt, className = '' }) {
   const tiltY = useSpring(mx, { stiffness: 150, damping: 18 })
   const rotateX = useTransform([frameRotX, tiltX], ([a, b]) => a + b)
 
-  // Asterisk: grows and spins with scroll.
-  const astScale = useTransform(p, [0.05, 0.38], [0, 1])
-  const astRotate = useTransform(p, [0, 1], [-180, 360])
-
   // Stickers.
   const pop1 = useTransform(p, [0.36, 0.44], [0, 1])
   const pop2 = useTransform(p, [0.42, 0.5], [0, 1])
@@ -92,8 +73,6 @@ export default function ShatterReveal({ src, alt, className = '' }) {
 
   return (
     <div ref={ref} className={`shatter ${className}`.trim()} onPointerMove={onMove} onPointerLeave={onLeave} data-cursor="hover">
-      <Asterisk style={{ scale: astScale, rotate: astRotate }} />
-
       <motion.div
         className="shatter__frame"
         role="img"

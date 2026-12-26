@@ -7,6 +7,13 @@ import GreetingCycle from './GreetingCycle'
 import { useLang, ui } from '../i18n'
 
 const BG = '#08070c'
+// Where the scroll-driven motion starts and ends (share of the hero's scroll distance).
+// Phones: motion from the first pixels to the end of the fade, with no still stretch at either end,
+// so every swipe visibly moves the picture. The picture, zoom and fade all finish together.
+const LEAD = IS_PHONE_FRAMES ? 0.015 : 0 // tiny delay: lets the address bar slide away before the picture moves
+const END = IS_PHONE_FRAMES ? 0.97 : 0.92 // frames play up to here
+const ZOOM = IS_PHONE_FRAMES ? [0.7, 0.97] : [0.72, 1]
+const FADE = IS_PHONE_FRAMES ? [0.78, 0.97] : [0.8, 0.975]
 // On touch screens the name ignores fingers (a swipe that starts on it must scroll the page); only a quick tap on it makes it burst.
 const TOUCH = typeof window !== 'undefined' && window.matchMedia('(hover: none) and (pointer: coarse)').matches
 
@@ -37,7 +44,7 @@ function Chapter({ progress, index, total, chapter, revealed }) {
 
   // The last chapter also leaves the stage (a little before the hero ends) so the exit is a clean fade
   // into the page background instead of text on a half-dark picture.
-  const marks = isLast ? [start, fadeIn, 0.93, 0.985] : [start, fadeIn, fadeOut, end]
+  const marks = isLast ? IS_PHONE_FRAMES ? [start, fadeIn, 0.9, 0.96] : [start, fadeIn, 0.93, 0.985] : [start, fadeIn, fadeOut, end]
   const opacity = useTransform(progress, marks, [isFirst ? 1 : 0, 1, 1, 0])
   const y = useTransform(progress, marks, [isFirst ? 0 : 60, 0, 0, -40])
 
@@ -122,13 +129,10 @@ export default function ScrollHero({ images, ready, revealed = true }) {
 
   const kickRef = useRef(() => {})
 
-  // Frames play over the first 92% of the section, then it holds on the last frame.
+  // Frames play from LEAD to END (see top of file), then it holds on the last frame.
   useMotionValueEvent(scrollYProgress, 'change', (v) => {
-    // Phones: the picture stays still for the first ~60px. That is when the browser's address bar slides
-    // away and shifts the whole page; nothing else should be moving at the same time.
-    const lead = IS_PHONE_FRAMES ? 0.05 : 0
-    targetFrame.current = Math.min(1, Math.max(0, v - lead) / (0.92 - lead)) * (FRAME_COUNT - 1)
-    const zt = Math.min(1, Math.max(0, (v - 0.72) / 0.28))
+    targetFrame.current = Math.min(1, Math.max(0, v - LEAD) / (END - LEAD)) * (FRAME_COUNT - 1)
+    const zt = Math.min(1, Math.max(0, (v - ZOOM[0]) / (ZOOM[1] - ZOOM[0])))
     zoomRef.current = 1 + 0.1 * zt * zt * (3 - 2 * zt) // eased: no kink where the zoom starts
     kickRef.current()
   })
@@ -282,10 +286,10 @@ export default function ScrollHero({ images, ready, revealed = true }) {
   const flagsX = useTransform(scrollYProgress, [0.01, 0.07], [-10, 0])
   // Picture dissolves completely into the page background (same colour as the next section).
   const overlayOpacity = useTransform(scrollYProgress, (v) => {
-    const t = Math.min(1, Math.max(0, (v - 0.8) / 0.175))
+    const t = Math.min(1, Math.max(0, (v - FADE[0]) / (FADE[1] - FADE[0])))
     return t * t * (3 - 2 * t) // smoothstep
   })
-  const barOpacity = useTransform(scrollYProgress, [0.9, 0.97], [1, 0])
+  const barOpacity = useTransform(scrollYProgress, [IS_PHONE_FRAMES ? 0.88 : 0.9, 0.97], [1, 0])
 
   return (
     <section ref={sectionRef} className="hero" id="home">
