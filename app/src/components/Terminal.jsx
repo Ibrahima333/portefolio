@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { motion, useInView } from 'framer-motion'
 import { profile, projects, skills, experience, languages } from '../data'
 import { useLang } from '../i18n'
@@ -238,13 +238,21 @@ export default function Terminal() {
     } else if (e.key === 'l' && e.ctrlKey) { e.preventDefault(); setLines([]) }
   }
 
+  // The intro types one letter at a time, re-rendering this component each time: keep the (animated)
+  // title out of that, it only changes with the language.
+  const heading = useMemo(() => (
+    <>
+      <Reveal className="eyebrow">{t({ en: '(—) Terminal', fr: '(—) Terminal' })}</Reveal>
+      <SplitHeading className="h2" text={t({ en: 'Prefer the command line?', fr: 'Plutôt ligne de commande ?' })} />
+    </>
+  ), [t])
+
   const chips = ['help', 'projects', 'open 1', 'skills', 'education', 'contact', 'cv', lang === 'fr' ? 'lang en' : 'lang fr']
 
   return (
     <section className="section term-section" id="terminal">
       <div className="container">
-        <Reveal className="eyebrow">{t({ en: '(—) Terminal', fr: '(—) Terminal' })}</Reveal>
-        <SplitHeading className="h2" text={t({ en: 'Prefer the command line?', fr: 'Plutôt ligne de commande ?' })} />
+        {heading}
 
         <motion.div
           ref={wrapRef}
