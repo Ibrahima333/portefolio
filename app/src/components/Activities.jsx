@@ -69,16 +69,21 @@ function RingCanvas({ pos, n, soonLabel, near, onPointer }) {
     const ctx = canvas.getContext('2d')
     let g = null
     let raf = 0
+    let shade = null // pre-rendered segment + soft shadow, see makeShade()
     // Pictures are created lazily: nothing is downloaded until asked.
     const pics = activities.map((a) => ({ a, img: null, gray: null, focus: a.focus || [0.3, 0.22] }))
+    // The black & white copy is a pixel loop on the main thread: run it when the browser is idle,
+    // never in the middle of a scroll frame (that was the small freeze when the wheel came into view).
+    const idle = (fn) => (window.requestIdleCallback ? window.requestIdleCallback(fn, { timeout: 1500 }) : setTimeout(fn, 60))
+    const makeGray = (pic, img) => idle(() => { pic.gray = grayscale(img); schedule() })
     const load = (i) => {
       const pic = pics[i]
       if (!pic || pic.img) return
       const img = new Image()
       img.decoding = 'async'
       img.onload = () => {
-        img.decode?.().catch(() => {}).finally(() => { pic.gray = grayscale(img); schedule() })
-        if (!img.decode) { pic.gray = grayscale(img); schedule() }
+        if (img.decode) img.decode().catch(() => {}).finally(() => makeGray(pic, img))
+        else makeGray(pic, img)
       }
       img.src = pic.a.image
       pic.img = img
@@ -93,22 +98,49 @@ function RingCanvas({ pos, n, soonLabel, near, onPointer }) {
       canvas.height = Math.round(h * dpr)
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
       g = geometry(w, h)
+      shade = makeShade(dpr)
       draw()
     }
 
-    function sector(th) {
+    function sector(th, c = ctx) {
       const { cx, cy, R1, R2, step, gap } = g
       const a0 = th - step / 2 + gap / 2
       const a1 = th + step / 2 - gap / 2
-      ctx.beginPath()
-      ctx.arc(cx, cy, R2, a0, a1)
-      ctx.arc(cx, cy, R1, a1, a0, true)
-      ctx.closePath()
+      c.beginPath()
+      c.arc(cx, cy, R2, a0, a1)
+      c.arc(cx, cy, R1, a1, a0, true)
+      c.closePath()
+    }
+
+    // A blurred canvas shadow costs ~10 ms per segment on every redraw (45 ms for the five visible
+    // ones), which froze the page when the wheel came into view and while it turned. All segments are
+    // the same shape rotated around the ring centre, so the segment with its shadow is drawn once here
+    // and then simply rotated into place.
+    function makeShade(dpr) {
+      const { cx, cy, R1, R2, Rm, arc } = g
+      const PAD = 70
+      const x0 = cx + R1 * 0.9 - PAD
+      const half = (arc / 2) * (R2 / Rm) + PAD
+      const y0 = cy - half
+      const sw = R2 - R1 * 0.9 + PAD * 2
+      const sh = half * 2
+      const c = document.createElement('canvas')
+      c.width = Math.ceil(sw * dpr)
+      c.height = Math.ceil(sh * dpr)
+      const x = c.getContext('2d')
+      x.setTransform(dpr, 0, 0, dpr, -x0 * dpr, -y0 * dpr)
+      sector(0, x)
+      x.shadowColor = 'rgba(22,20,26,.22)'
+      x.shadowBlur = 24
+      x.shadowOffsetY = 10
+      x.fillStyle = '#e4e0da'
+      x.fill()
+      return { c, dx: x0 - cx, dy: y0 - cy, sw, sh }
     }
 
     function draw() {
       raf = 0
-      if (!g) return
+      if (!g || !shade) return
       const p = pos.get()
       const { w, h, cx, cy, Rm, thick, arc, step } = g
       ctx.clearRect(0, 0, w, h)
@@ -117,14 +149,11 @@ function RingCanvas({ pos, n, soonLabel, near, onPointer }) {
         const mx = cx + Rm * Math.cos(th)
         const my = cy + Rm * Math.sin(th)
         if (my < -arc || my > h + arc) continue // off screen
-        // soft shadow under the segment, like printed photos on paper
+        // paper segment with its soft shadow, like printed photos on paper
         ctx.save()
-        sector(th)
-        ctx.shadowColor = 'rgba(22,20,26,.22)'
-        ctx.shadowBlur = 24
-        ctx.shadowOffsetY = 10
-        ctx.fillStyle = '#e4e0da'
-        ctx.fill()
+        ctx.translate(cx, cy)
+        ctx.rotate(th)
+        ctx.drawImage(shade.c, shade.dx, shade.dy, shade.sw, shade.sh)
         ctx.restore()
         ctx.save()
         sector(th)
@@ -214,7 +243,7 @@ function useCarousel(n, sectionRef, autoplay = true) {
   const [state, setState] = useState({ i: 0, dir: 1 })
   const [paused, setPaused] = useState(false)
   const onScreen = useInView(sectionRef, { amount: 0.55 })
-  const seenNear = useInView(sectionRef, { once: true, margin: '600px 0px' })
+  const seenNear = useInView(sectionRef, { once: true, margin: '2200px 0px' })
   // Safety net: some in-app browsers (social-media webviews) never report the intersection, which
   // would leave the photos unloaded. Load them anyway a few seconds after the page is ready.
   const [late, setLate] = useState(false)

@@ -151,10 +151,10 @@ export default function ScrollHero({ images, ready, revealed = true }) {
     const ctx = canvas.getContext('2d', { alpha: false })
     // Phones play 96 frames instead of 192, so each frame covers twice the scroll distance:
     // a smaller window is enough and it keeps less decoded video in memory.
-    // Decode further ahead than before: scrolling down lands on frames nobody has decoded yet, which showed
-    // up as the picture "holding" and then catching up. Phone frames are small (640×1080), so it stays light.
-    const AHEAD = IS_PHONE_FRAMES ? 16 : 18
-    const KEEP = IS_PHONE_FRAMES ? 24 : 26
+    // Decoded window around the playhead. Kept moderate: a bigger window means more decoding and more
+    // memory competing with the page while it scrolls, which costs more smoothness than it gains.
+    const AHEAD = IS_PHONE_FRAMES ? 12 : 14
+    const KEEP = IS_PHONE_FRAMES ? 18 : 22
     const coarse = window.matchMedia('(pointer: coarse)').matches
     const bitmaps = new Map() // idx -> ImageBitmap
     const pending = new Set()
@@ -190,7 +190,7 @@ export default function ScrollHero({ images, ready, revealed = true }) {
 
     // Decoding a Blob with createImageBitmap happens off the main thread.
     // At most MAX_JOBS decodes run at once, nearest frames first.
-    const MAX_JOBS = Math.max(3, Math.min(5, (navigator.hardwareConcurrency || 4) - 2))
+    const MAX_JOBS = Math.max(2, Math.min(4, (navigator.hardwareConcurrency || 4) - 2))
     let center = 0
     const pump = () => {
       if (disposed) return
